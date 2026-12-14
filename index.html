@@ -2186,47 +2186,52 @@
 
     @media (max-width: 768px) {
       .container {
-        padding: 12px 12px 104px;
+        padding: max(16px, env(safe-area-inset-top)) 14px 108px;
       }
 
-      /* Compact Mobile Header */
+      /* Clean 2-Row Mobile Header (Zero Overlap) */
       .topbar {
-        flex-wrap: nowrap;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 12px;
-        gap: 8px;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
+        margin-bottom: 14px;
+        gap: 10px;
       }
 
       .brand {
-        gap: 10px;
+        gap: 11px;
         min-width: 0;
+        width: 100%;
+      }
+
+      .brand > div {
+        min-width: 0;
+        flex: 1;
       }
 
       .brand-icon {
-        width: 40px;
-        height: 40px;
+        width: 44px;
+        height: 44px;
       }
 
       .brand h1 {
-        font-size: 1.12rem;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        font-size: 1.22rem;
+        line-height: 1.2;
       }
 
       .brand p {
-        font-size: 0.72rem;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        font-size: 0.78rem;
+        margin-top: 2px;
       }
 
       .topbar-actions {
-        width: auto;
+        width: 100%;
+        display: flex;
         flex-wrap: nowrap;
-        gap: 8px;
-        flex-shrink: 0;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding-top: 2px;
       }
 
       /* Hide desktop toolbar buttons on mobile (moved to quick-actions & drawer) */
