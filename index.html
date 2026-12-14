@@ -1600,9 +1600,10 @@
     .brand-icon {
       width: 48px;
       height: 48px;
-      border-radius: 50%;
+      flex: 0 0 48px;
+      border-radius: 14px;
       background: linear-gradient(145deg, #f7c47c, #ec8e72);
-      border: 2.5px solid rgba(255, 255, 255, 0.78);
+      border: 2px solid rgba(255, 255, 255, 0.72);
       box-shadow: var(--shadow-sm);
     }
 
@@ -2204,14 +2205,16 @@
         width: 100%;
       }
 
-      .brand > div {
+      .brand > div:not(.brand-icon) {
         min-width: 0;
         flex: 1;
       }
 
       .brand-icon {
-        width: 44px;
-        height: 44px;
+        width: 46px;
+        height: 46px;
+        flex: 0 0 46px;
+        border-radius: 13px;
       }
 
       .brand h1 {
