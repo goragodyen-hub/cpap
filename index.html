@@ -5735,6 +5735,7 @@
     const SHEET_URL_KEY = 'cpap_sheet_url_v1';
     const SHEET_TOKEN_KEY = 'cpap_sheet_token_v1';
     const SHEET_AUTOSYNC_KEY = 'cpap_sheet_autosync_v1';
+    const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbw-XQWIKSef2mWQduSvuDJsa5wuLhNe1rDzp7HTe7YHXQkaZGd-4F99nK7df9cm09G5/exec';
 
     const ImageDB = {
       dbName: 'cpap_images_db',
@@ -5817,8 +5818,9 @@
     const syncBtnLabel = document.getElementById('syncBtnLabel');
 
     function getSheetConfig() {
+      const storedUrl = localStorage.getItem(SHEET_URL_KEY);
       return {
-        url: (localStorage.getItem(SHEET_URL_KEY) || '').trim(),
+        url: (storedUrl === null ? DEFAULT_SHEET_URL : storedUrl).trim(),
         token: (localStorage.getItem(SHEET_TOKEN_KEY) || '').trim(),
         autoSync: localStorage.getItem(SHEET_AUTOSYNC_KEY) !== '0'
       };
@@ -5921,6 +5923,9 @@
           const timeStr = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
           setSyncStatus('green', `ซิงก์ล่าสุด ${timeStr} (${data.sleepLogs.length} รายการ)`, '☁️ Synced');
           if (!silent) showToast(`ดึงข้อมูล ${data.sleepLogs.length} รายการจาก Google Sheet สำเร็จ`);
+        } else if (silent && appData.sleepLogs.length > 0) {
+          // First-time setup: Sheet is empty, auto-push initial data so it's ready right away
+          await pushToGoogleSheet(true);
         } else {
           setSyncStatus('amber', 'Google Sheet ยังว่างอยู่ — กด "ส่งขึ้น Sheet" เพื่อเริ่มซิงก์ข้อมูลชุดแรก', '☁️ Sheet ว่าง');
           if (!silent) showToast('Google Sheet ยังไม่มีข้อมูล — กด "ส่งขึ้น Sheet" เพื่อส่งข้อมูลเริ่มต้นขึ้นไป');
