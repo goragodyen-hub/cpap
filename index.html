@@ -1480,11 +1480,104 @@
 
     .lightbox-img {
       max-width: 100%;
-      max-height: 75vh;
+      max-height: 68vh;
       border-radius: var(--radius-sm);
       display: block;
       margin: 0 auto;
       background: #020617;
+    }
+
+    /* Multi-Image Preview Grid & Lightbox Gallery */
+    .multi-preview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+      gap: 10px;
+      width: 100%;
+    }
+
+    .multi-thumb-card {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      background: #020617;
+      aspect-ratio: 1 / 1;
+    }
+
+    .multi-thumb-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .multi-thumb-idx {
+      position: absolute;
+      left: 5px;
+      top: 5px;
+      background: rgba(20, 30, 40, 0.8);
+      color: #ffffff;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    .multi-thumb-remove {
+      position: absolute;
+      right: 5px;
+      top: 5px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(212, 85, 74, 0.92);
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .lightbox-nav {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .lightbox-thumbs {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .lightbox-thumb-item {
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 2px solid transparent;
+      cursor: pointer;
+      opacity: 0.65;
+      padding: 0;
+      background: none;
+    }
+
+    .lightbox-thumb-item.active {
+      border-color: var(--accent-sky);
+      opacity: 1;
+    }
+
+    .lightbox-thumb-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
 
     /* =========================================================================
@@ -2924,21 +3017,22 @@
       </div>
 
       <div class="modal-body">
-        <!-- Upload Dropzone -->
+        <!-- Upload Dropzone (Supports Multiple Images) -->
         <div class="upload-dropzone" id="uploadDropzone">
-          <input type="file" id="scanImageInput" accept="image/*" hidden />
+          <input type="file" id="scanImageInput" accept="image/*" multiple hidden />
           <div id="uploadPrompt">
             <div class="upload-dropzone-icon">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
             </div>
-            <div style="font-weight:600; font-size:0.95rem;">คลิกเลือกรูป, ถ่ายรูป, ลากไฟล์มาวาง หรือวางภาพ (Ctrl+V)</div>
-            <div style="font-size:0.8rem; color:var(--text-secondary); margin-top:4px;">รองรับภาพถ่ายหน้าจอเครื่อง Ventmed DF-20A และภาพหน้าจอรายงาน SD Card</div>
+            <div style="font-weight:600; font-size:0.95rem;">คลิกเลือกรูปได้หลายรูปพร้อมกัน, ถ่ายรูป, ลากมาวาง หรือ Ctrl+V</div>
+            <div style="font-size:0.8rem; color:var(--text-secondary); margin-top:4px;">รองรับอัปโหลดหลายหน้าจอของเครื่อง Ventmed DF-20A พร้อมกัน (ระบบจะอ่านและรวมค่าให้อัตโนมัติ)</div>
           </div>
           <div class="upload-preview-wrap" id="uploadPreviewWrap">
-            <img id="scanPreviewImg" class="upload-preview-img" alt="ตัวอย่างรูปภาพ CPAP" />
-            <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
-              <button type="button" class="btn btn-sm" id="btnChangeImage">เปลี่ยนรูปภาพ</button>
-              <button type="button" class="btn btn-sm btn-danger-ghost" style="color:var(--accent-red-light);" id="btnClearImage">ลบรูป</button>
+            <div id="scanImageCountLabel" style="font-size:0.82rem; font-weight:600; color:var(--text-primary);"></div>
+            <div class="multi-preview-grid" id="scanPreviewGrid"></div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:4px;">
+              <button type="button" class="btn btn-sm btn-primary" id="btnAddMoreImages">＋ เพิ่มรูปเพิ่ม</button>
+              <button type="button" class="btn btn-sm btn-danger-ghost" style="color:var(--accent-red-light);" id="btnClearImage">ลบรูปทั้งหมด</button>
             </div>
           </div>
         </div>
@@ -3089,6 +3183,12 @@
       </div>
       <div class="modal-body" style="text-align:center;">
         <img id="lightboxImg" class="lightbox-img" alt="รูปภาพบันทึก CPAP" />
+        <div class="lightbox-nav" id="lightboxNav" style="display:none;">
+          <button type="button" class="btn btn-sm" id="btnLightboxPrev">◀ ก่อนหน้า</button>
+          <span id="lightboxCounter" style="font-size:0.82rem; font-weight:600; color:var(--text-secondary);">1 / 1</span>
+          <button type="button" class="btn btn-sm" id="btnLightboxNext">ถัดไป ▶</button>
+        </div>
+        <div class="lightbox-thumbs" id="lightboxThumbs" style="display:none;"></div>
         <p id="lightboxCaption" style="margin-top:10px; font-size:0.84rem; color:var(--text-secondary);"></p>
       </div>
     </div>
@@ -4155,7 +4255,7 @@
             <td>
               <strong>${formatThaiDate(log.date)}</strong>
               <span class="cell-sub">${escapeHtml(log.source || '-')}</span>
-              ${log.imageThumb ? `<button type="button" class="thumb-pill no-print" onclick="openLightbox('${escapeHtml(log.id)}')">📷 ดูรูป</button>` : ''}
+              ${(() => { const imgs = getLogImages(log); return imgs.length ? `<button type="button" class="thumb-pill no-print" onclick="openLightbox('${escapeHtml(log.id)}')">📷 ${imgs.length > 1 ? imgs.length + ' รูป' : 'ดูรูป'}</button>` : ''; })()}
             </td>
             <td>
               <span class="badge badge-${durSt.level}">${log.durationHours !== null ? log.durationHours.toFixed(2) + ' ชม.' : '-'}</span>
@@ -4222,7 +4322,7 @@
             </div>
             <details class="mobile-log-details">
               <summary>
-                <span>ดูรายละเอียด / แก้ไข${log.imageThumb ? ' · 📷 มีรูป' : ''}</span>
+                <span>ดูรายละเอียด / แก้ไข${(() => { const imgs = getLogImages(log); return imgs.length ? ` · 📷 ${imgs.length} รูป` : ''; })()}</span>
                 <span class="m-det-arrow">▼</span>
               </summary>
               <div style="font-size:0.8rem; color:var(--text-secondary); margin-top:8px;">
@@ -4231,7 +4331,7 @@
                 ${log.note ? `<div style="margin-top:4px; color:var(--text-primary);">📝 ${escapeHtml(log.note)}</div>` : ''}
               </div>
               <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:8px;">
-                ${log.imageThumb ? `<button class="btn btn-sm" style="color:var(--accent-purple);" onclick="openLightbox('${escapeHtml(log.id)}')">📷 ดูรูป</button>` : ''}
+                ${(() => { const imgs = getLogImages(log); return imgs.length ? `<button class="btn btn-sm" style="color:var(--accent-purple);" onclick="openLightbox('${escapeHtml(log.id)}')">📷 ${imgs.length > 1 ? `ดู ${imgs.length} รูป` : 'ดูรูป'}</button>` : ''; })()}
                 <button class="btn btn-sm" onclick="openEditModal('${escapeHtml(log.id)}')">แก้ไข</button>
                 <button class="btn btn-sm btn-danger-ghost" style="color:var(--accent-red-light);" onclick="deleteLog('${escapeHtml(log.id)}')">ลบ</button>
               </div>
@@ -4396,9 +4496,10 @@
         totalUsageCumulative: numOrNull(document.getElementById('fCumulative').value),
         morningFeeling: document.getElementById('fFeeling').value,
         note: document.getElementById('fNote').value.trim(),
-        imageThumb: pendingFormImageThumb || (existingLog && existingLog.imageThumb) || null
+        imageThumbs: pendingFormImageThumbs.length ? [...pendingFormImageThumbs] : getLogImages(existingLog),
+        imageThumb: (pendingFormImageThumbs.length ? pendingFormImageThumbs[0] : (existingLog && existingLog.imageThumb)) || null
       };
-      pendingFormImageThumb = null;
+      pendingFormImageThumbs = [];
 
       if (editId) {
         const idx = appData.sleepLogs.findIndex(l => l.id === editId);
@@ -4566,7 +4667,8 @@
     const scanImageInput = document.getElementById('scanImageInput');
     const uploadPrompt = document.getElementById('uploadPrompt');
     const uploadPreviewWrap = document.getElementById('uploadPreviewWrap');
-    const scanPreviewImg = document.getElementById('scanPreviewImg');
+    const scanPreviewGrid = document.getElementById('scanPreviewGrid');
+    const scanImageCountLabel = document.getElementById('scanImageCountLabel');
     const btnRunScan = document.getElementById('btnRunScan');
     const scanProgressWrap = document.getElementById('scanProgressWrap');
     const scanProgressText = document.getElementById('scanProgressText');
@@ -4577,11 +4679,17 @@
     const btnSaveScanDirect = document.getElementById('btnSaveScanDirect');
 
     let scanEngine = 'local';
-    let currentScanImageDataUrl = null;
-    let currentScanThumbDataUrl = null;
+    let currentScanImages = []; // Array of { dataUrl, thumbUrl, name }
     let currentAiInterpretation = '';
-    let pendingFormImageThumb = null;
+    let pendingFormImageThumbs = [];
     let tesseractLoadPromise = null;
+
+    function getLogImages(log) {
+      if (!log) return [];
+      if (Array.isArray(log.imageThumbs) && log.imageThumbs.length) return log.imageThumbs;
+      if (log.imageThumb) return [log.imageThumb];
+      return [];
+    }
 
     // Load saved Gemini API key if present
     const savedGeminiKey = localStorage.getItem(GEMINI_KEY_STORAGE) || '';
@@ -4595,15 +4703,43 @@
       scanModalBackdrop.classList.remove('open');
     }
 
+    function renderScanPreviewGrid() {
+      if (!currentScanImages.length) {
+        uploadPrompt.style.display = 'block';
+        uploadPreviewWrap.classList.remove('has-image');
+        btnRunScan.disabled = true;
+        scanPreviewGrid.innerHTML = '';
+        scanImageCountLabel.textContent = '';
+        return;
+      }
+      uploadPrompt.style.display = 'none';
+      uploadPreviewWrap.classList.add('has-image');
+      btnRunScan.disabled = false;
+      scanImageCountLabel.textContent = `เลือกแล้ว ${currentScanImages.length} รูป (ระบบจะอ่านและรวมค่าจากทุกรูปให้)`;
+      scanPreviewGrid.innerHTML = currentScanImages.map((item, idx) => `
+        <div class="multi-thumb-card">
+          <img src="${item.thumbUrl}" alt="รูปที่ ${idx + 1}" />
+          <span class="multi-thumb-idx">#${idx + 1}</span>
+          <button type="button" class="multi-thumb-remove" onclick="removeScanImage(${idx})" title="ลบรูปนี้">✕</button>
+        </div>
+      `).join('');
+    }
+
+    window.removeScanImage = function(idx) {
+      currentScanImages.splice(idx, 1);
+      renderScanPreviewGrid();
+      if (!currentScanImages.length) {
+        scanResultArea.classList.remove('show');
+        btnApplyScanToForm.style.display = 'none';
+        btnSaveScanDirect.style.display = 'none';
+      }
+    };
+
     function resetScanImage() {
-      currentScanImageDataUrl = null;
-      currentScanThumbDataUrl = null;
+      currentScanImages = [];
       currentAiInterpretation = '';
       scanImageInput.value = '';
-      scanPreviewImg.src = '';
-      uploadPrompt.style.display = 'block';
-      uploadPreviewWrap.classList.remove('has-image');
-      btnRunScan.disabled = true;
+      renderScanPreviewGrid();
       scanResultArea.classList.remove('show');
       btnApplyScanToForm.style.display = 'none';
       btnSaveScanDirect.style.display = 'none';
@@ -4673,24 +4809,74 @@
       });
     }
 
-    async function handleScanFile(file) {
-      if (!file || !file.type.startsWith('image/')) {
+    async function handleScanFiles(files) {
+      const list = Array.from(files || []).filter(f => f && f.type.startsWith('image/'));
+      if (!list.length) {
         showToast('กรุณาเลือกไฟล์รูปภาพ (JPG, PNG, WEBP)');
         return;
       }
-      try {
-        currentScanImageDataUrl = await compressImageFile(file, 1400, 0.88);
-        currentScanThumbDataUrl = await compressImageFile(file, 480, 0.68);
-        scanPreviewImg.src = currentScanImageDataUrl;
-        uploadPrompt.style.display = 'none';
-        uploadPreviewWrap.classList.add('has-image');
-        btnRunScan.disabled = false;
+      const MAX_IMAGES = 8;
+      let added = 0;
+      for (const file of list) {
+        if (currentScanImages.length >= MAX_IMAGES) {
+          showToast(`แนบได้สูงสุด ${MAX_IMAGES} รูปต่อ 1 รายการ`);
+          break;
+        }
+        try {
+          const dataUrl = await compressImageFile(file, 1400, 0.86);
+          const thumbUrl = await compressImageFile(file, 440, 0.65);
+          currentScanImages.push({ dataUrl, thumbUrl, name: file.name || `image-${currentScanImages.length + 1}` });
+          added++;
+        } catch (err) {
+          showToast(err.message);
+        }
+      }
+      if (added > 0) {
+        renderScanPreviewGrid();
         scanResultArea.classList.remove('show');
         btnApplyScanToForm.style.display = 'none';
         btnSaveScanDirect.style.display = 'none';
-      } catch (err) {
-        showToast(err.message);
+        scanImageInput.value = '';
       }
+    }
+
+    function mergeParsedMetrics(list) {
+      const merged = {
+        date: new Date().toISOString().slice(0, 10),
+        source: 'Device Screen',
+        durationHours: null,
+        ahi: null,
+        avgIpap: null,
+        avgEpap: null,
+        avgPressure: null,
+        p95Pressure: null,
+        maxPressure: null,
+        avgLeak: null,
+        avgTv: null,
+        avgBr: null,
+        avgMv: null,
+        totalUsageCumulative: null,
+        osa: null,
+        csa: null,
+        snoreCount: null
+      };
+      const numericKeys = [
+        'durationHours', 'ahi', 'avgIpap', 'avgEpap', 'avgPressure', 'p95Pressure',
+        'maxPressure', 'avgLeak', 'avgTv', 'avgBr', 'avgMv', 'totalUsageCumulative',
+        'osa', 'csa', 'snoreCount'
+      ];
+      const today = merged.date;
+      for (const item of list) {
+        if (!item) continue;
+        if (item.date && item.date !== today && merged.date === today) merged.date = item.date;
+        if (item.source === 'SD Card Report') merged.source = 'SD Card Report';
+        for (const k of numericKeys) {
+          if (merged[k] === null && item[k] !== null && item[k] !== undefined && !isNaN(item[k])) {
+            merged[k] = item[k];
+          }
+        }
+      }
+      return merged;
     }
 
     function loadTesseract() {
@@ -4822,29 +5008,39 @@
       };
     }
 
-    async function analyzeWithLocalOcr(dataUrl) {
-      setScanProgress(12, 'กำลังโหลดระบบอ่านข้อความในเครื่อง (Tesseract OCR)...');
+    async function analyzeWithLocalOcr(images) {
+      setScanProgress(8, 'กำลังโหลดระบบอ่านข้อความในเครื่อง (Tesseract OCR)...');
       const Tesseract = await loadTesseract();
-      setScanProgress(25, 'กำลังปรับความคมชัดของภาพหน้าจอ...');
-      const processedUrl = await preprocessImageForOcr(dataUrl);
+      const total = images.length;
+      const parsedList = [];
+      const rawBlocks = [];
 
-      const result = await Tesseract.recognize(processedUrl, 'eng', {
-        logger: m => {
-          if (m.status === 'recognizing text' && typeof m.progress === 'number') {
-            setScanProgress(30 + m.progress * 65, 'กำลังอ่านตัวเลขและข้อความจากภาพ...');
+      for (let i = 0; i < total; i++) {
+        const basePct = 12 + (i / total) * 85;
+        const stepSpan = 85 / total;
+        setScanProgress(basePct, `กำลังปรับความคมชัดรูปที่ ${i + 1}/${total}...`);
+        const processedUrl = await preprocessImageForOcr(images[i].dataUrl);
+
+        const result = await Tesseract.recognize(processedUrl, 'eng', {
+          logger: m => {
+            if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+              setScanProgress(basePct + m.progress * stepSpan, `กำลังอ่านตัวเลขรูปที่ ${i + 1}/${total}...`);
+            }
           }
-        }
-      });
+        });
 
-      const rawText = (result && result.data && result.data.text) ? result.data.text : '';
-      const parsed = parseCpapOcrText(rawText);
-      return { parsed, rawText, aiInterpretation: '' };
+        const text = (result && result.data && result.data.text) ? result.data.text : '';
+        rawBlocks.push(`=== รูปที่ ${i + 1} ===\n${text.trim()}`);
+        parsedList.push(parseCpapOcrText(text));
+      }
+
+      const merged = mergeParsedMetrics(parsedList);
+      return { parsed: merged, rawText: rawBlocks.join('\n\n'), aiInterpretation: '' };
     }
 
-    async function analyzeWithGeminiVision(dataUrl, apiKey) {
-      setScanProgress(20, 'กำลังส่งภาพให้ Gemini AI Vision วิเคราะห์...');
-      const base64Data = dataUrl.split(',')[1];
-      const prompt = `คุณคือผู้เชี่ยวชาญด้านเวชศาสตร์การนอนหลับ (CPAP Therapy) กรุณาอ่านตัวเลขทั้งหมดจากภาพหน้าจอเครื่อง CPAP (เช่น Ventmed DF-20A) หรือรายงาน SD Card นี้ และส่งคำตอบกลับเป็น JSON เท่านั้น (ห้ามใส่ markdown code block) ตามโครงสร้างนี้:
+    async function analyzeWithGeminiVision(images, apiKey) {
+      setScanProgress(20, `กำลังส่ง ${images.length} รูปให้ Gemini AI Vision วิเคราะห์รวมกัน...`);
+      const prompt = `คุณคือผู้เชี่ยวชาญด้านเวชศาสตร์การนอนหลับ (CPAP Therapy) กรุณาอ่านและรวมตัวเลขทั้งหมดจากภาพหน้าจอเครื่อง CPAP (เช่น Ventmed DF-20A ซึ่งอาจแบ่งเป็นหลายหน้าจอ) หรือรายงาน SD Card ทั้งหมด ${images.length} รูปนี้ แล้วส่งคำตอบกลับเป็น JSON ชุดเดียวเท่านั้น (ห้ามใส่ markdown code block) ตามโครงสร้างนี้:
 {
   "date": "YYYY-MM-DD หรือ null หากไม่ปรากฏวันที่ในภาพ",
   "source": "Device Screen หรือ SD Card Report",
@@ -4866,17 +5062,17 @@
   "aiInterpretation": "สรุปแปลผลภาษาไทยแบบเข้าใจง่าย กระชับ 3-4 ประโยค ประเมิน AHI (ปกติ <5), ชั่วโมงนอน (เกณฑ์ ≥4 ชม. และสดชื่น ≥7 ชม.), Leak (ปกติ ≤24 L/min), แรงดันลม และคำแนะนำเบื้องต้น"
 }`;
 
+      const parts = [{ text: prompt }];
+      for (const img of images) {
+        parts.push({ inline_data: { mime_type: 'image/jpeg', data: img.dataUrl.split(',')[1] } });
+      }
+
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{
-            parts: [
-              { text: prompt },
-              { inline_data: { mime_type: 'image/jpeg', data: base64Data } }
-            ]
-          }],
+          contents: [{ parts }],
           generationConfig: {
             temperature: 0.1,
             responseMimeType: 'application/json'
@@ -5045,18 +5241,51 @@
       btnSaveScanDirect.style.display = 'inline-flex';
     }
 
-    // Lightbox viewer
+    // Lightbox Gallery viewer (Supports Multiple Photos)
     const lightboxBackdrop = document.getElementById('lightboxBackdrop');
+    const lightboxNav = document.getElementById('lightboxNav');
+    const lightboxThumbs = document.getElementById('lightboxThumbs');
+    const lightboxCounter = document.getElementById('lightboxCounter');
+    let lightboxImages = [];
+    let lightboxIndex = 0;
+
+    function updateLightboxSlide() {
+      if (!lightboxImages.length) return;
+      document.getElementById('lightboxImg').src = lightboxImages[lightboxIndex];
+      const hasMulti = lightboxImages.length > 1;
+      lightboxNav.style.display = hasMulti ? 'flex' : 'none';
+      lightboxThumbs.style.display = hasMulti ? 'flex' : 'none';
+      if (hasMulti) {
+        lightboxCounter.textContent = `${lightboxIndex + 1} / ${lightboxImages.length}`;
+        lightboxThumbs.innerHTML = lightboxImages.map((src, i) => `
+          <button type="button" class="lightbox-thumb-item ${i === lightboxIndex ? 'active' : ''}" onclick="setLightboxIndex(${i})">
+            <img src="${src}" alt="รูปที่ ${i + 1}" />
+          </button>
+        `).join('');
+      }
+    }
+
+    window.setLightboxIndex = function(idx) {
+      lightboxIndex = (idx + lightboxImages.length) % lightboxImages.length;
+      updateLightboxSlide();
+    };
+
     window.openLightbox = function(id) {
       const log = appData.sleepLogs.find(l => l.id === id);
-      if (!log || !log.imageThumb) return;
-      document.getElementById('lightboxTitle').textContent = `รูปภาพบันทึกวันที่ ${formatThaiDate(log.date)}`;
-      document.getElementById('lightboxImg').src = log.imageThumb;
+      const imgs = getLogImages(log);
+      if (!imgs.length) return;
+      lightboxImages = imgs;
+      lightboxIndex = 0;
+      document.getElementById('lightboxTitle').textContent = `รูปภาพบันทึกวันที่ ${formatThaiDate(log.date)} (${imgs.length} รูป)`;
       document.getElementById('lightboxCaption').textContent =
         `นอน ${log.durationHours ?? '-'} ชม. · AHI ${log.ahi ?? '-'} · Leak ${log.avgLeak ?? '-'} L/min` +
         (log.note ? ` — ${log.note}` : '');
+      updateLightboxSlide();
       lightboxBackdrop.classList.add('open');
     };
+
+    document.getElementById('btnLightboxPrev').addEventListener('click', () => setLightboxIndex(lightboxIndex - 1));
+    document.getElementById('btnLightboxNext').addEventListener('click', () => setLightboxIndex(lightboxIndex + 1));
     document.getElementById('btnCloseLightbox').addEventListener('click', () => lightboxBackdrop.classList.remove('open'));
     lightboxBackdrop.addEventListener('click', e => {
       if (e.target === lightboxBackdrop) lightboxBackdrop.classList.remove('open');
@@ -5078,11 +5307,11 @@
       if (e.target.closest('button')) return;
       scanImageInput.click();
     });
-    document.getElementById('btnChangeImage').addEventListener('click', () => scanImageInput.click());
+    document.getElementById('btnAddMoreImages').addEventListener('click', () => scanImageInput.click());
     document.getElementById('btnClearImage').addEventListener('click', resetScanImage);
 
     scanImageInput.addEventListener('change', e => {
-      if (e.target.files && e.target.files[0]) handleScanFile(e.target.files[0]);
+      if (e.target.files && e.target.files.length) handleScanFiles(e.target.files);
     });
 
     uploadDropzone.addEventListener('dragover', e => {
@@ -5093,20 +5322,23 @@
     uploadDropzone.addEventListener('drop', e => {
       e.preventDefault();
       uploadDropzone.classList.remove('dragover');
-      if (e.dataTransfer.files && e.dataTransfer.files[0]) handleScanFile(e.dataTransfer.files[0]);
+      if (e.dataTransfer.files && e.dataTransfer.files.length) handleScanFiles(e.dataTransfer.files);
     });
 
-    // Support Ctrl+V paste image when Scan Modal is open
+    // Support Ctrl+V paste image(s) when Scan Modal is open
     document.addEventListener('paste', e => {
       if (!scanModalBackdrop.classList.contains('open')) return;
       const items = e.clipboardData && e.clipboardData.items;
       if (!items) return;
+      const pastedFiles = [];
       for (const item of items) {
         if (item.type && item.type.startsWith('image/')) {
-          handleScanFile(item.getAsFile());
-          showToast('วางรูปภาพจากคลิปบอร์ดแล้ว');
-          break;
+          pastedFiles.push(item.getAsFile());
         }
+      }
+      if (pastedFiles.length) {
+        handleScanFiles(pastedFiles);
+        showToast(`วางรูปภาพจากคลิปบอร์ดแล้ว (${pastedFiles.length} รูป)`);
       }
     });
 
@@ -5133,7 +5365,7 @@
 
     // Run Scan
     btnRunScan.addEventListener('click', async () => {
-      if (!currentScanImageDataUrl) return;
+      if (!currentScanImages.length) return;
       btnRunScan.disabled = true;
       try {
         let res;
@@ -5145,14 +5377,14 @@
             return;
           }
           localStorage.setItem(GEMINI_KEY_STORAGE, apiKey);
-          res = await analyzeWithGeminiVision(currentScanImageDataUrl, apiKey);
+          res = await analyzeWithGeminiVision(currentScanImages, apiKey);
         } else {
-          res = await analyzeWithLocalOcr(currentScanImageDataUrl);
+          res = await analyzeWithLocalOcr(currentScanImages);
         }
-        setScanProgress(100, 'วิเคราะห์และแปลผลเสร็จสมบูรณ์');
+        setScanProgress(100, `วิเคราะห์และรวมผลจาก ${currentScanImages.length} รูปเสร็จสมบูรณ์`);
         populateScanFields(res.parsed, res.rawText, res.aiInterpretation);
         setTimeout(hideScanProgress, 600);
-        showToast('อ่านค่าและแปลผลจากรูปภาพสำเร็จ');
+        showToast(`อ่านค่าและแปลผลจาก ${currentScanImages.length} รูปสำเร็จ`);
       } catch (err) {
         hideScanProgress();
         alert('เกิดข้อผิดพลาดระหว่างวิเคราะห์ภาพ:\n' + err.message);
@@ -5165,7 +5397,7 @@
     btnApplyScanToForm.addEventListener('click', () => {
       const m = readScanFormValues();
       const attach = document.getElementById('sAttachImage').checked;
-      pendingFormImageThumb = attach ? currentScanThumbDataUrl : null;
+      pendingFormImageThumbs = attach ? currentScanImages.map(x => x.thumbUrl) : [];
 
       closeScanModal();
       openAddModal();
@@ -5195,6 +5427,7 @@
         return;
       }
       const attach = document.getElementById('sAttachImage').checked;
+      const thumbs = attach ? currentScanImages.map(x => x.thumbUrl) : [];
       const entry = {
         id: `scan-${Date.now()}`,
         date: m.date,
@@ -5216,14 +5449,15 @@
         totalUsageCumulative: m.totalUsageCumulative,
         morningFeeling: m.morningFeeling || 'ปกติ',
         note: m.note,
-        imageThumb: attach ? currentScanThumbDataUrl : null
+        imageThumbs: thumbs,
+        imageThumb: thumbs[0] || null
       };
       appData.sleepLogs.push(entry);
       saveData();
       closeScanModal();
       resetScanImage();
       renderAll();
-      showToast('บันทึกผลจากการสแกนรูปภาพเรียบร้อยแล้ว');
+      showToast(`บันทึกผลพร้อมรูปภาพ (${thumbs.length} รูป) เรียบร้อยแล้ว`);
     });
 
     // =========================================================================
