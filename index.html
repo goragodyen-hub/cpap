@@ -2568,6 +2568,9 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
           พิมพ์รายงาน
         </button>
+        <button class="btn btn-canvas-ghost" id="btnOpenSync" title="ตั้งค่า Sync กับ Google Sheet">
+          <span id="syncBtnLabel">☁️ Sheet Sync</span>
+        </button>
         <button class="btn btn-canvas-ghost" id="btnToggleCollapseAll" title="ย่อหรือขยายข้อมูลทุกส่วน">
           ⊟ ย่อทั้งหมด
         </button>
@@ -2606,6 +2609,7 @@
 
     <!-- Mobile Tools Drawer (hidden by default) -->
     <div class="mobile-tools-drawer no-print" id="mobileToolsDrawer">
+      <button type="button" class="btn btn-primary" id="mBtnSync" style="grid-column: 1 / -1;">☁️ ตั้งค่า Google Sheet Sync</button>
       <button type="button" class="btn btn-success" id="mBtnPrint">🖨️ พิมพ์รายงานแพทย์</button>
       <button type="button" class="btn" id="mBtnCollapseAll">⊟ ย่อ/ขยายทั้งหมด</button>
       <button type="button" class="btn" id="mBtnExport">⬇️ Export JSON</button>
@@ -3194,6 +3198,70 @@
     </div>
   </div>
 
+  <!-- Google Sheet Sync Modal -->
+  <div class="modal-backdrop" id="syncModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="syncModalTitle">☁️ ตั้งค่า Google Sheet Sync + คลังรูป IndexedDB</h2>
+        <button class="btn btn-icon-ghost" id="btnCloseSyncModal" aria-label="ปิดหน้าต่าง">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="insight-item level-sky" style="margin-bottom:14px;">
+          <div class="insight-icon">💡</div>
+          <div class="insight-body">
+            <strong>สถาปัตยกรรมแบบที่ 2 (Google Sheet + IndexedDB)</strong>
+            <p>ตัวเลข ประวัติการนอน และบันทึกคลินิกจะ Sync ข้ามทุกเครื่องผ่าน <strong>Google Sheet</strong> ส่วนรูปภาพที่แนบหลาย ๆ รูปจะเก็บไว้ใน <strong>IndexedDB ในเครื่อง</strong> (เก็บได้หลายร้อย MB ไม่เต็มง่าย)</p>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:12px;">
+          <label for="sheetUrlInput">Google Apps Script Web App URL (ลงท้ายด้วย /exec)</label>
+          <input type="url" id="sheetUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+        </div>
+
+        <div class="form-grid-2" style="margin-bottom:12px;">
+          <div class="form-group">
+            <label for="sheetTokenInput">Secret Token (ไม่บังคับ — ต้องตรงกับใน Apps Script)</label>
+            <input type="password" id="sheetTokenInput" placeholder="เว้นว่างได้หากไม่ได้ตั้งไว้" />
+          </div>
+          <div class="form-group" style="justify-content:flex-end;">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding:10px 0;">
+              <input type="checkbox" id="sheetAutoSyncCheck" checked style="width:16px; height:16px; accent-color:var(--slate-chip);" />
+              <span>Sync อัตโนมัติเมื่อเปิดแอปและทุกครั้งที่บันทึก</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="syncStatusBox" class="live-preview" style="margin-top:0; margin-bottom:14px;">
+          <span>สถานะ:</span>
+          <span class="badge badge-slate" id="syncStatusBadge">ยังไม่ได้เชื่อมต่อ Google Sheet</span>
+          <span id="idbUsageText" style="margin-left:auto; font-size:0.75rem;"></span>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+          <button type="button" class="btn btn-primary" id="btnSaveSyncConfig">💾 บันทึกการตั้งค่า</button>
+          <button type="button" class="btn" id="btnPingSheet">🔌 ทดสอบเชื่อมต่อ</button>
+          <button type="button" class="btn btn-success" id="btnPushSheet">⬆️ ส่งขึ้น Sheet (Push)</button>
+          <button type="button" class="btn" id="btnPullSheet">⬇️ ดึงจาก Sheet (Pull)</button>
+        </div>
+
+        <details class="advanced-fields">
+          <summary>📖 คู่มือติดตั้ง Google Sheet (3 ขั้นตอน · ใช้เวลา 2 นาที)</summary>
+          <ol style="padding-left:18px; font-size:0.81rem; color:var(--text-secondary); display:flex; flex-direction:column; gap:6px; margin-top:8px;">
+            <li>สร้าง <strong>Google Sheet ใหม่</strong> ใน Google Drive ของคุณ (เช่นตั้งชื่อ <code>CPAP Therapy Tracker</code>)</li>
+            <li>ไปที่เมนู <strong>ส่วนขยาย (Extensions) → Apps Script</strong> แล้วนำโค้ดจากไฟล์ <code>google-apps-script.gs</code> ในโปรเจกต์ไปวางแทนของเดิมและกดบันทึก</li>
+            <li>กดปุ่ม <strong>ทำให้ใช้งานได้ (Deploy) → การทำให้ใช้งานได้รายการใหม่ → เว็บแอป</strong> ตั้งค่า <em>ดำเนินการในฐานะ: ฉัน</em> และ <em>ผู้ที่มีสิทธิ์เข้าถึง: ทุกคน (Anyone)</em> แล้วคัดลอก URL (<code>.../exec</code>) มาวางในช่องด้านบน</li>
+          </ol>
+        </details>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" id="btnCancelSyncModal">ปิด</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -3487,11 +3555,27 @@
       }
     }
 
-    function saveData() {
+    function stripImagesForStorage(dataObj) {
+      return {
+        patientProfile: dataObj.patientProfile,
+        sleepLogs: (dataObj.sleepLogs || []).map(l => {
+          const copy = { ...l };
+          delete copy.imageThumb;
+          delete copy.imageThumbs;
+          return copy;
+        })
+      };
+    }
+
+    function saveData(skipRemoteSync = false) {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+        const clean = stripImagesForStorage(appData);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
       } catch (err) {
         showToast('ไม่สามารถบันทึกข้อมูลลง LocalStorage ได้');
+      }
+      if (!skipRemoteSync && typeof scheduleSheetAutoPush === 'function') {
+        scheduleSheetAutoPush();
       }
     }
 
@@ -4458,6 +4542,7 @@
       if (!log) return;
       if (!confirm(`ต้องการลบบันทึกวันที่ ${formatThaiDate(log.date)} ใช่หรือไม่?`)) return;
       appData.sleepLogs = appData.sleepLogs.filter(l => l.id !== id);
+      if (typeof ImageDB !== 'undefined') ImageDB.delete(id);
       saveData();
       renderAll();
       showToast('ลบรายการบันทึกเรียบร้อยแล้ว');
@@ -4495,10 +4580,9 @@
         avgMv: numOrNull(document.getElementById('fAvgMv').value),
         totalUsageCumulative: numOrNull(document.getElementById('fCumulative').value),
         morningFeeling: document.getElementById('fFeeling').value,
-        note: document.getElementById('fNote').value.trim(),
-        imageThumbs: pendingFormImageThumbs.length ? [...pendingFormImageThumbs] : getLogImages(existingLog),
-        imageThumb: (pendingFormImageThumbs.length ? pendingFormImageThumbs[0] : (existingLog && existingLog.imageThumb)) || null
+        note: document.getElementById('fNote').value.trim()
       };
+      const thumbsToSave = pendingFormImageThumbs.length ? [...pendingFormImageThumbs] : getLogImages(existingLog);
       pendingFormImageThumbs = [];
 
       if (editId) {
@@ -4508,6 +4592,10 @@
       } else {
         appData.sleepLogs.push(entry);
         showToast('เพิ่มบันทึกข้อมูลรายวันเรียบร้อยแล้ว');
+      }
+
+      if (thumbsToSave.length && typeof ImageDB !== 'undefined') {
+        ImageDB.save(entry.id, thumbsToSave);
       }
 
       saveData();
@@ -4684,8 +4772,11 @@
     let pendingFormImageThumbs = [];
     let tesseractLoadPromise = null;
 
+    const imageCacheMap = {}; // In-memory mirror of IndexedDB { [logId]: [thumbDataUrl, ...] }
+
     function getLogImages(log) {
       if (!log) return [];
+      if (imageCacheMap[log.id] && imageCacheMap[log.id].length) return imageCacheMap[log.id];
       if (Array.isArray(log.imageThumbs) && log.imageThumbs.length) return log.imageThumbs;
       if (log.imageThumb) return [log.imageThumb];
       return [];
@@ -5448,11 +5539,12 @@
         avgMv: m.avgMv,
         totalUsageCumulative: m.totalUsageCumulative,
         morningFeeling: m.morningFeeling || 'ปกติ',
-        note: m.note,
-        imageThumbs: thumbs,
-        imageThumb: thumbs[0] || null
+        note: m.note
       };
       appData.sleepLogs.push(entry);
+      if (thumbs.length && typeof ImageDB !== 'undefined') {
+        ImageDB.save(entry.id, thumbs);
+      }
       saveData();
       closeScanModal();
       resetScanImage();
@@ -5636,6 +5728,271 @@
       collapseState.profile = true;
       syncCollapseUI();
     }
+
+    // =========================================================================
+    // 11. IndexedDB Image Store + Google Sheets Auto-Sync
+    // =========================================================================
+    const SHEET_URL_KEY = 'cpap_sheet_url_v1';
+    const SHEET_TOKEN_KEY = 'cpap_sheet_token_v1';
+    const SHEET_AUTOSYNC_KEY = 'cpap_sheet_autosync_v1';
+
+    const ImageDB = {
+      dbName: 'cpap_images_db',
+      storeName: 'logImages',
+      _dbPromise: null,
+      open() {
+        if (this._dbPromise) return this._dbPromise;
+        this._dbPromise = new Promise((resolve, reject) => {
+          if (!window.indexedDB) return reject(new Error('IndexedDB not supported'));
+          const req = indexedDB.open(this.dbName, 1);
+          req.onupgradeneeded = e => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(this.storeName)) {
+              db.createObjectStore(this.storeName, { keyPath: 'id' });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        return this._dbPromise;
+      },
+      async save(id, thumbs) {
+        if (!id) return;
+        imageCacheMap[id] = Array.isArray(thumbs) ? [...thumbs] : [];
+        try {
+          const db = await this.open();
+          const tx = db.transaction(this.storeName, 'readwrite');
+          tx.objectStore(this.storeName).put({ id, thumbs: imageCacheMap[id], updatedAt: Date.now() });
+        } catch (err) {
+          console.warn('IndexedDB save failed:', err);
+        }
+        updateIdbUsageLabel();
+      },
+      async delete(id) {
+        delete imageCacheMap[id];
+        try {
+          const db = await this.open();
+          const tx = db.transaction(this.storeName, 'readwrite');
+          tx.objectStore(this.storeName).delete(id);
+        } catch (err) {
+          console.warn('IndexedDB delete failed:', err);
+        }
+        updateIdbUsageLabel();
+      },
+      async loadAll() {
+        try {
+          const db = await this.open();
+          return await new Promise((resolve, reject) => {
+            const tx = db.transaction(this.storeName, 'readonly');
+            const req = tx.objectStore(this.storeName).getAll();
+            req.onsuccess = () => {
+              const rows = req.result || [];
+              rows.forEach(r => {
+                if (r && r.id && Array.isArray(r.thumbs)) imageCacheMap[r.id] = r.thumbs;
+              });
+              resolve(rows);
+            };
+            req.onerror = () => reject(req.error);
+          });
+        } catch (err) {
+          console.warn('IndexedDB loadAll failed:', err);
+          return [];
+        }
+      }
+    };
+
+    function updateIdbUsageLabel() {
+      const el = document.getElementById('idbUsageText');
+      if (!el) return;
+      const totalPhotos = Object.values(imageCacheMap).reduce((sum, arr) => sum + (arr ? arr.length : 0), 0);
+      el.textContent = `📷 รูปในเครื่อง (IndexedDB): ${totalPhotos} รูป`;
+    }
+
+    // Google Sheet Sync Modal & Logic
+    const syncModalBackdrop = document.getElementById('syncModalBackdrop');
+    const sheetUrlInput = document.getElementById('sheetUrlInput');
+    const sheetTokenInput = document.getElementById('sheetTokenInput');
+    const sheetAutoSyncCheck = document.getElementById('sheetAutoSyncCheck');
+    const syncStatusBadge = document.getElementById('syncStatusBadge');
+    const syncBtnLabel = document.getElementById('syncBtnLabel');
+
+    function getSheetConfig() {
+      return {
+        url: (localStorage.getItem(SHEET_URL_KEY) || '').trim(),
+        token: (localStorage.getItem(SHEET_TOKEN_KEY) || '').trim(),
+        autoSync: localStorage.getItem(SHEET_AUTOSYNC_KEY) !== '0'
+      };
+    }
+
+    function setSyncStatus(level, text, shortBtnText) {
+      if (syncStatusBadge) {
+        syncStatusBadge.className = `badge badge-${level}`;
+        syncStatusBadge.textContent = text;
+      }
+      if (syncBtnLabel && shortBtnText) {
+        syncBtnLabel.textContent = shortBtnText;
+      }
+    }
+
+    function openSyncModal() {
+      const cfg = getSheetConfig();
+      sheetUrlInput.value = cfg.url;
+      sheetTokenInput.value = cfg.token;
+      sheetAutoSyncCheck.checked = cfg.autoSync;
+      updateIdbUsageLabel();
+      syncModalBackdrop.classList.add('open');
+    }
+
+    function closeSyncModal() {
+      syncModalBackdrop.classList.remove('open');
+    }
+
+    async function pingGoogleSheet() {
+      const url = sheetUrlInput.value.trim();
+      const token = sheetTokenInput.value.trim();
+      if (!url) {
+        alert('กรุณาวาง Google Apps Script Web App URL ก่อนครับ');
+        return;
+      }
+      setSyncStatus('sky', 'กำลังทดสอบการเชื่อมต่อ...', '⏳ Sync...');
+      try {
+        const q = `${url}${url.includes('?') ? '&' : '?'}action=ping&token=${encodeURIComponent(token)}`;
+        const res = await fetch(q, { method: 'GET', redirect: 'follow' });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'เชื่อมต่อไม่สำเร็จ');
+        setSyncStatus('green', `เชื่อมต่อแล้ว: ${data.sheetName} (${data.rowCount} รายการ)`, '☁️ Synced');
+        showToast(`เชื่อมต่อ Google Sheet "${data.sheetName}" สำเร็จ!`);
+      } catch (err) {
+        setSyncStatus('red', 'เชื่อมต่อไม่สำเร็จ: ' + err.message, '⚠️ Sync Err');
+        alert('เชื่อมต่อ Google Sheet ไม่สำเร็จ:\n' + err.message);
+      }
+    }
+
+    async function pushToGoogleSheet(silent = false) {
+      const cfg = getSheetConfig();
+      const url = cfg.url || sheetUrlInput.value.trim();
+      const token = cfg.token || sheetTokenInput.value.trim();
+      if (!url) {
+        if (!silent) alert('กรุณาตั้งค่าและบันทึก Google Sheet URL ก่อนครับ');
+        return;
+      }
+      setSyncStatus('sky', 'กำลังส่งข้อมูลขึ้น Google Sheet...', '⏳ กำลัง Sync...');
+      try {
+        const cleanPayload = stripImagesForStorage(appData);
+        const res = await fetch(url, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'syncAll', token, data: cleanPayload })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Push ไม่สำเร็จ');
+        const timeStr = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+        setSyncStatus('green', `ส่งขึ้น Sheet แล้ว (${data.rowCount} รายการ · ${timeStr})`, '☁️ Synced');
+        if (!silent) showToast(`ส่งข้อมูล ${data.rowCount} รายการขึ้น Google Sheet สำเร็จ`);
+      } catch (err) {
+        setSyncStatus('red', 'ส่งข้อมูลไม่สำเร็จ: ' + err.message, '⚠️ Sync Err');
+        if (!silent) alert('ส่งข้อมูลขึ้น Google Sheet ไม่สำเร็จ:\n' + err.message);
+      }
+    }
+
+    async function pullFromGoogleSheet(silent = false) {
+      const cfg = getSheetConfig();
+      const url = cfg.url || sheetUrlInput.value.trim();
+      const token = cfg.token || sheetTokenInput.value.trim();
+      if (!url) {
+        if (!silent) alert('กรุณาตั้งค่าและบันทึก Google Sheet URL ก่อนครับ');
+        return;
+      }
+      setSyncStatus('sky', 'กำลังดึงข้อมูลจาก Google Sheet...', '⏳ กำลังดึง...');
+      try {
+        const q = `${url}${url.includes('?') ? '&' : '?'}action=pull&token=${encodeURIComponent(token)}`;
+        const res = await fetch(q, { method: 'GET', redirect: 'follow' });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Pull ไม่สำเร็จ');
+
+        if (Array.isArray(data.sleepLogs) && data.sleepLogs.length > 0) {
+          appData.sleepLogs = data.sleepLogs;
+          if (data.patientProfile && data.patientProfile.name) {
+            appData.patientProfile = data.patientProfile;
+          }
+          saveData(true); // Save locally without pushing back
+          renderAll();
+          const timeStr = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+          setSyncStatus('green', `ซิงก์ล่าสุด ${timeStr} (${data.sleepLogs.length} รายการ)`, '☁️ Synced');
+          if (!silent) showToast(`ดึงข้อมูล ${data.sleepLogs.length} รายการจาก Google Sheet สำเร็จ`);
+        } else {
+          setSyncStatus('amber', 'Google Sheet ยังว่างอยู่ — กด "ส่งขึ้น Sheet" เพื่อเริ่มซิงก์ข้อมูลชุดแรก', '☁️ Sheet ว่าง');
+          if (!silent) showToast('Google Sheet ยังไม่มีข้อมูล — กด "ส่งขึ้น Sheet" เพื่อส่งข้อมูลเริ่มต้นขึ้นไป');
+        }
+      } catch (err) {
+        setSyncStatus('red', 'ดึงข้อมูลไม่สำเร็จ: ' + err.message, '⚠️ Sync Err');
+        if (!silent) alert('ดึงข้อมูลจาก Google Sheet ไม่สำเร็จ:\n' + err.message);
+      }
+    }
+
+    let autoPushTimer = null;
+    function scheduleSheetAutoPush() {
+      const cfg = getSheetConfig();
+      if (!cfg.url || !cfg.autoSync) return;
+      clearTimeout(autoPushTimer);
+      autoPushTimer = setTimeout(() => pushToGoogleSheet(true), 700);
+    }
+
+    document.getElementById('btnOpenSync')?.addEventListener('click', openSyncModal);
+    document.getElementById('mBtnSync')?.addEventListener('click', () => {
+      mobileToolsDrawer.classList.remove('open');
+      btnMobileMenu.textContent = '⋯ เมนู';
+      openSyncModal();
+    });
+    document.getElementById('btnCloseSyncModal')?.addEventListener('click', closeSyncModal);
+    document.getElementById('btnCancelSyncModal')?.addEventListener('click', closeSyncModal);
+    syncModalBackdrop?.addEventListener('click', e => {
+      if (e.target === syncModalBackdrop) closeSyncModal();
+    });
+
+    document.getElementById('btnSaveSyncConfig')?.addEventListener('click', () => {
+      localStorage.setItem(SHEET_URL_KEY, sheetUrlInput.value.trim());
+      localStorage.setItem(SHEET_TOKEN_KEY, sheetTokenInput.value.trim());
+      localStorage.setItem(SHEET_AUTOSYNC_KEY, sheetAutoSyncCheck.checked ? '1' : '0');
+      showToast('บันทึกการตั้งค่า Google Sheet แล้ว');
+      if (sheetUrlInput.value.trim()) {
+        setSyncStatus('sky', 'บันทึกการตั้งค่าแล้ว — กดทดสอบเชื่อมต่อหรือ Push/Pull', '☁️ Sheet');
+      } else {
+        setSyncStatus('slate', 'ยังไม่ได้เชื่อมต่อ Google Sheet', '☁️ Sheet Sync');
+      }
+    });
+    document.getElementById('btnPingSheet')?.addEventListener('click', pingGoogleSheet);
+    document.getElementById('btnPushSheet')?.addEventListener('click', () => pushToGoogleSheet(false));
+    document.getElementById('btnPullSheet')?.addEventListener('click', () => pullFromGoogleSheet(false));
+
+    // Startup: Load IndexedDB images + migrate legacy base64 images + Auto-Pull Sheet
+    (async function initStorageAndSync() {
+      await ImageDB.loadAll();
+      // Auto-migrate any legacy inline images from localStorage into IndexedDB
+      let migrated = false;
+      for (const log of appData.sleepLogs) {
+        const legacyImgs = (Array.isArray(log.imageThumbs) && log.imageThumbs.length)
+          ? log.imageThumbs
+          : (log.imageThumb ? [log.imageThumb] : []);
+        if (legacyImgs.length) {
+          await ImageDB.save(log.id, legacyImgs);
+          delete log.imageThumbs;
+          delete log.imageThumb;
+          migrated = true;
+        }
+      }
+      if (migrated) saveData(true);
+      updateIdbUsageLabel();
+      renderLogsTable(getFilteredLogsByRange());
+
+      const cfg = getSheetConfig();
+      if (cfg.url && cfg.autoSync) {
+        pullFromGoogleSheet(true);
+      } else if (cfg.url) {
+        setSyncStatus('sky', 'ตั้งค่า URL แล้ว (ปิด Auto-Sync)', '☁️ Sheet');
+      }
+    })();
 
     // Register PWA Service Worker
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
