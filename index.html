@@ -1,0 +1,5398 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CPAP Therapy Tracker — ติดตามผลการรักษาด้วยเครื่อง CPAP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-main: #0f172a;
+      --bg-card: #1e293b;
+      --bg-card-hover: #253349;
+      --bg-elevated: #162033;
+      --bg-input: #0f172a;
+      --border-subtle: rgba(148, 163, 184, 0.15);
+      --border-strong: rgba(148, 163, 184, 0.28);
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --accent-sky: #38bdf8;
+      --accent-sky-bg: rgba(56, 189, 248, 0.14);
+      --accent-green: #10b981;
+      --accent-green-light: #34d399;
+      --accent-green-bg: rgba(16, 185, 129, 0.14);
+      --accent-amber: #f59e0b;
+      --accent-amber-light: #fbbf24;
+      --accent-amber-bg: rgba(245, 158, 11, 0.15);
+      --accent-red: #ef4444;
+      --accent-red-light: #f87171;
+      --accent-red-bg: rgba(239, 68, 68, 0.15);
+      --accent-purple: #a78bfa;
+      --accent-purple-bg: rgba(167, 139, 250, 0.15);
+
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 18px;
+      --shadow-card: 0 8px 24px -6px rgba(2, 6, 23, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'IBM Plex Sans Thai', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background-color: var(--bg-main);
+      background-image:
+        radial-gradient(ellipse 80% 50% at 15% -10%, rgba(56, 189, 248, 0.10), transparent 60%),
+        radial-gradient(ellipse 60% 40% at 90% 0%, rgba(16, 185, 129, 0.08), transparent 55%);
+      color: var(--text-primary);
+      line-height: 1.55;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px 18px 64px;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 18px rgba(14, 165, 233, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand-icon svg {
+      width: 24px;
+      height: 24px;
+      color: #ffffff;
+    }
+
+    .brand h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+    }
+
+    .brand p {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.87rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(14, 165, 233, 0.3);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #0369a1, #0284c7);
+      border-color: var(--accent-sky);
+    }
+
+    .btn-success {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: var(--accent-green-light);
+    }
+
+    .btn-success:hover {
+      background: rgba(16, 185, 129, 0.28);
+    }
+
+    .btn-danger-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-secondary);
+      padding: 6px 8px;
+    }
+
+    .btn-danger-ghost:hover {
+      background: var(--accent-red-bg);
+      color: var(--accent-red-light);
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    .btn-icon-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-secondary);
+      padding: 6px 8px;
+    }
+
+    .btn-icon-ghost:hover {
+      background: var(--accent-sky-bg);
+      color: var(--accent-sky);
+      border-color: rgba(56, 189, 248, 0.3);
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.8rem;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .section-gap {
+      margin-bottom: 20px;
+    }
+
+    /* Profile & Device Header */
+    .profile-card {
+      display: grid;
+      grid-template-columns: 1.25fr 1.75fr;
+      gap: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .profile-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #38bdf8, #10b981, #a78bfa);
+    }
+
+    .patient-block {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      padding-right: 16px;
+      border-right: 1px solid var(--border-subtle);
+    }
+
+    .avatar {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(16, 185, 129, 0.22));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      display: grid;
+      place-items: center;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--accent-sky);
+      flex-shrink: 0;
+    }
+
+    .patient-name {
+      font-size: 1.18rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hn-pill {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--accent-sky-bg);
+      color: var(--accent-sky);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+
+    .patient-meta {
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+    }
+
+    .patient-meta span strong {
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .device-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      align-content: center;
+    }
+
+    .device-item {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .device-item-label {
+      font-size: 0.73rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-bottom: 2px;
+    }
+
+    .device-item-value {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      word-break: break-word;
+    }
+
+    .device-item-sub {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* Filter Bar */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+      flex-wrap: wrap;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .segmented button.active {
+      background: var(--accent-sky-bg);
+      color: var(--accent-sky);
+      font-weight: 600;
+    }
+
+    .segmented button:hover:not(.active) {
+      color: var(--text-primary);
+    }
+
+    .period-summary {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
+    }
+
+    .kpi-card.status-green { border-top: 3px solid var(--accent-green); }
+    .kpi-card.status-amber { border-top: 3px solid var(--accent-amber); }
+    .kpi-card.status-red   { border-top: 3px solid var(--accent-red); }
+    .kpi-card.status-sky   { border-top: 3px solid var(--accent-sky); }
+
+    .kpi-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .kpi-title {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .kpi-value-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .kpi-value {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .kpi-unit {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .kpi-sub {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    /* Status Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+
+    .badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .badge-green {
+      background: var(--accent-green-bg);
+      color: var(--accent-green-light);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .badge-amber {
+      background: var(--accent-amber-bg);
+      color: var(--accent-amber-light);
+      border: 1px solid rgba(245, 158, 11, 0.32);
+    }
+
+    .badge-red {
+      background: var(--accent-red-bg);
+      color: var(--accent-red-light);
+      border: 1px solid rgba(239, 68, 68, 0.32);
+    }
+
+    .badge-sky {
+      background: var(--accent-sky-bg);
+      color: var(--accent-sky);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .badge-slate {
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--text-secondary);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+
+    /* Compliance Progress Bar */
+    .progress-wrap {
+      position: relative;
+      height: 8px;
+      background: rgba(148, 163, 184, 0.16);
+      border-radius: 999px;
+      overflow: visible;
+      margin-top: 4px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+
+    .progress-marker {
+      position: absolute;
+      left: 70%;
+      top: -3px;
+      bottom: -3px;
+      width: 2px;
+      background: #f8fafc;
+      border-radius: 2px;
+      opacity: 0.85;
+    }
+
+    .progress-marker::after {
+      content: '70%';
+      position: absolute;
+      top: -16px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* Insights & Clinical Notes */
+    .insights-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .insight-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .insight-item {
+      display: flex;
+      gap: 11px;
+      align-items: flex-start;
+      padding: 11px 13px;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-left-width: 4px;
+      font-size: 0.87rem;
+    }
+
+    .insight-item.level-green { border-left-color: var(--accent-green); }
+    .insight-item.level-amber { border-left-color: var(--accent-amber); }
+    .insight-item.level-red   { border-left-color: var(--accent-red); }
+    .insight-item.level-sky   { border-left-color: var(--accent-sky); }
+
+    .insight-icon {
+      font-size: 1.05rem;
+      line-height: 1.3;
+      flex-shrink: 0;
+    }
+
+    .insight-body strong {
+      display: block;
+      color: var(--text-primary);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .insight-body p {
+      color: var(--text-secondary);
+      font-size: 0.83rem;
+    }
+
+    .clinical-notes-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .clinical-notes-list li {
+      position: relative;
+      padding: 10px 12px 10px 30px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      font-size: 0.85rem;
+      color: var(--text-primary);
+    }
+
+    .clinical-notes-list li::before {
+      content: '•';
+      position: absolute;
+      left: 13px;
+      top: 9px;
+      color: var(--accent-sky);
+      font-size: 1.2rem;
+      line-height: 1.2;
+    }
+
+    /* Charts Grid */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .chart-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chart-box {
+      position: relative;
+      height: 270px;
+      width: 100%;
+    }
+
+    .legend-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    /* Logs Table & Mobile Cards */
+    .table-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+      min-width: 200px;
+      max-width: 340px;
+    }
+
+    .search-box input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px 8px 34px;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.85rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .search-box input:focus {
+      border-color: var(--accent-sky);
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 15px;
+      height: 15px;
+      color: var(--text-muted);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      min-width: 880px;
+    }
+
+    thead th {
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-weight: 600;
+      text-align: left;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      white-space: nowrap;
+      font-size: 0.78rem;
+      letter-spacing: 0.02em;
+    }
+
+    tbody td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: middle;
+      color: var(--text-primary);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: rgba(56, 189, 248, 0.04);
+    }
+
+    .cell-sub {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .note-cell {
+      max-width: 240px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .actions-cell {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    /* Mobile Log Cards (hidden on desktop) */
+    .mobile-logs {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .mobile-log-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .mobile-log-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .mobile-log-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .mobile-metric {
+      background: rgba(15, 23, 42, 0.65);
+      border-radius: 8px;
+      padding: 7px 9px;
+    }
+
+    .mobile-metric-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .mobile-metric-val {
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.75);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 720px;
+      max-height: 92vh;
+      overflow-y: auto;
+      box-shadow: 0 24px 60px rgba(2, 6, 23, 0.75);
+      animation: modalIn 0.2s ease-out;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border-subtle);
+      position: sticky;
+      top: 0;
+      background: var(--bg-card);
+      z-index: 2;
+    }
+
+    .modal-header h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 20px 22px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 14px 22px;
+      border-top: 1px solid var(--border-subtle);
+      position: sticky;
+      bottom: 0;
+      background: var(--bg-card);
+    }
+
+    /* Form Elements */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 13px;
+    }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 13px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-group.span-2 { grid-column: span 2; }
+    .form-group.span-3 { grid-column: 1 / -1; }
+
+    .form-group label {
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      border-color: var(--accent-sky);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
+    }
+
+    .form-section-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent-sky);
+      margin: 16px 0 10px;
+      padding-bottom: 5px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .form-section-label:first-child {
+      margin-top: 0;
+    }
+
+    .feeling-selector {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .feeling-option {
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      border-radius: var(--radius-sm);
+      padding: 10px 8px;
+      text-align: center;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+
+    .feeling-option:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .feeling-option.selected-green {
+      background: var(--accent-green-bg);
+      border-color: var(--accent-green);
+      color: var(--accent-green-light);
+      font-weight: 600;
+    }
+
+    .feeling-option.selected-sky {
+      background: var(--accent-sky-bg);
+      border-color: var(--accent-sky);
+      color: var(--accent-sky);
+      font-weight: 600;
+    }
+
+    .feeling-option.selected-amber {
+      background: var(--accent-amber-bg);
+      border-color: var(--accent-amber);
+      color: var(--accent-amber-light);
+      font-weight: 600;
+    }
+
+    .live-preview {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding: 10px 12px;
+      background: var(--bg-elevated);
+      border-radius: var(--radius-sm);
+      border: 1px dashed var(--border-strong);
+      margin-top: 14px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    details.advanced-fields {
+      margin-top: 14px;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      background: rgba(15, 23, 42, 0.45);
+    }
+
+    details.advanced-fields summary {
+      cursor: pointer;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      user-select: none;
+    }
+
+    details.advanced-fields[open] summary {
+      margin-bottom: 12px;
+      color: var(--accent-sky);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #1e293b;
+      color: var(--text-primary);
+      border: 1px solid var(--accent-sky);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      box-shadow: 0 12px 32px rgba(2, 6, 23, 0.6);
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.25s ease;
+      z-index: 2000;
+      max-width: 360px;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    /* Print Header (hidden on screen) */
+    .print-only-header {
+      display: none;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1080px) {
+      .profile-card {
+        grid-template-columns: 1fr;
+      }
+      .patient-block {
+        padding-right: 0;
+        padding-bottom: 14px;
+        border-right: none;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .insights-grid {
+        grid-template-columns: 1fr;
+      }
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .container {
+        padding: 14px 12px 56px;
+      }
+      .device-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .kpi-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .kpi-card {
+        padding: 14px;
+      }
+      .kpi-value {
+        font-size: 1.55rem;
+      }
+      .table-wrap {
+        display: none;
+      }
+      .mobile-logs {
+        display: flex;
+      }
+      .form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .form-group.span-2 {
+        grid-column: 1 / -1;
+      }
+      .topbar-actions {
+        width: 100%;
+      }
+      .topbar-actions .btn-primary {
+        flex: 1;
+      }
+    }
+
+    @media (max-width: 460px) {
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .device-grid {
+        grid-template-columns: 1fr;
+      }
+      .form-grid,
+      .form-grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Print / PDF Report Mode */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 12mm;
+      }
+
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        font-size: 11px;
+      }
+
+      .no-print,
+      .topbar,
+      .filter-bar,
+      .table-controls,
+      .actions-cell,
+      th.actions-col,
+      td.actions-col,
+      .modal-backdrop,
+      .toast,
+      .mobile-logs {
+        display: none !important;
+      }
+
+      .print-only-header {
+        display: flex !important;
+        justify-content: space-between;
+        align-items: flex-end;
+        border-bottom: 2px solid #0f172a;
+        padding-bottom: 8px;
+        margin-bottom: 14px;
+      }
+
+      .container {
+        max-width: 100%;
+        padding: 0;
+      }
+
+      .card,
+      .kpi-card,
+      .chart-card {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+        padding: 12px;
+      }
+
+      .profile-card::before {
+        display: none;
+      }
+
+      .device-item,
+      .insight-item,
+      .clinical-notes-list li {
+        background: #f8fafc !important;
+        border-color: #cbd5e1 !important;
+        color: #0f172a !important;
+      }
+
+      .patient-name,
+      .device-item-value,
+      .kpi-value,
+      .insight-body strong,
+      tbody td {
+        color: #0f172a !important;
+      }
+
+      .patient-meta,
+      .device-item-label,
+      .device-item-sub,
+      .kpi-title,
+      .kpi-unit,
+      .kpi-sub,
+      .insight-body p,
+      .card-subtitle,
+      .note-cell,
+      .cell-sub {
+        color: #334155 !important;
+      }
+
+      .kpi-grid {
+        grid-template-columns: repeat(4, 1fr) !important;
+        gap: 8px !important;
+      }
+
+      .charts-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 10px !important;
+      }
+
+      .chart-box {
+        height: 190px !important;
+      }
+
+      .table-wrap {
+        display: block !important;
+        overflow: visible !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+
+      table {
+        min-width: 0 !important;
+        font-size: 9.5px !important;
+      }
+
+      thead th {
+        background: #f1f5f9 !important;
+        color: #0f172a !important;
+        padding: 6px !important;
+      }
+
+      tbody td {
+        padding: 6px !important;
+        border-bottom: 1px solid #e2e8f0 !important;
+      }
+
+      .badge {
+        border: 1px solid #94a3b8 !important;
+        color: #0f172a !important;
+        background: #f1f5f9 !important;
+      }
+    }
+
+    /* Image Scan & Interpretation Feature */
+    .btn-purple {
+      background: linear-gradient(135deg, #7c3aed, #6366f1);
+      border-color: rgba(167, 139, 250, 0.5);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(124, 58, 237, 0.3);
+    }
+
+    .btn-purple:hover {
+      background: linear-gradient(135deg, #6d28d9, #4f46e5);
+      border-color: var(--accent-purple);
+    }
+
+    .modal-lg {
+      max-width: 820px;
+    }
+
+    .upload-dropzone {
+      border: 2px dashed rgba(56, 189, 248, 0.4);
+      border-radius: var(--radius-md);
+      background: rgba(15, 23, 42, 0.55);
+      padding: 26px 18px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+
+    .upload-dropzone:hover,
+    .upload-dropzone.dragover {
+      border-color: var(--accent-sky);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .upload-dropzone-icon {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 10px;
+      border-radius: 12px;
+      background: var(--accent-purple-bg);
+      color: var(--accent-purple);
+      display: grid;
+      place-items: center;
+    }
+
+    .upload-preview-wrap {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .upload-preview-wrap.has-image {
+      display: flex;
+    }
+
+    .upload-preview-img {
+      max-height: 260px;
+      max-width: 100%;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      object-fit: contain;
+      background: #020617;
+    }
+
+    .scan-engine-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+    }
+
+    .api-key-box {
+      display: none;
+      margin-top: 10px;
+      padding: 12px 14px;
+      background: rgba(124, 58, 237, 0.08);
+      border: 1px solid rgba(167, 139, 250, 0.3);
+      border-radius: var(--radius-sm);
+    }
+
+    .api-key-box.show {
+      display: block;
+    }
+
+    .scan-progress-wrap {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: var(--bg-elevated);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .scan-progress-wrap.active {
+      display: block;
+    }
+
+    .scan-progress-bar {
+      height: 7px;
+      background: rgba(148, 163, 184, 0.18);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .scan-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #a78bfa, #34d399);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .scan-result-area {
+      display: none;
+      margin-top: 16px;
+    }
+
+    .scan-result-area.show {
+      display: block;
+    }
+
+    .interpret-card {
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(22, 32, 51, 0.95));
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .interpret-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .interpret-ai-box {
+      background: rgba(124, 58, 237, 0.12);
+      border-left: 3px solid var(--accent-purple);
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      color: var(--text-primary);
+      margin-bottom: 10px;
+      white-space: pre-line;
+    }
+
+    .interpret-bullets {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 0.84rem;
+    }
+
+    .interpret-bullets li {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      color: var(--text-secondary);
+    }
+
+    .interpret-bullets li strong {
+      color: var(--text-primary);
+    }
+
+    .thumb-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 4px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid rgba(167, 139, 250, 0.35);
+      background: var(--accent-purple-bg);
+      color: var(--accent-purple);
+      font-size: 0.72rem;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .thumb-pill:hover {
+      background: rgba(167, 139, 250, 0.25);
+    }
+
+    .lightbox-img {
+      max-width: 100%;
+      max-height: 75vh;
+      border-radius: var(--radius-sm);
+      display: block;
+      margin: 0 auto;
+      background: #020617;
+    }
+
+    /* =========================================================================
+       Daily Routine Theme — Cozy Nordic Slate + Warm Sunset Pastels
+       (Matching Daily Routine App + Deep Nordic Twilight Dark Mode)
+       ========================================================================= */
+    :root {
+      --bg-slate: #5c6d7b;
+      --bg-slate-deep: #4e5e6c;
+      --apricot: #f7c47c;
+      --peach-coral: #f2a88b;
+      --mist-blue: #8da1b1;
+      --mist-blue-light: #9bb0bf;
+      --oatmeal: #f6f2e6;
+      --oatmeal-soft: #efe9da;
+      --blush: #f5c9c0;
+      --salmon: #ec8e72;
+      --champagne: #e8d5c4;
+      --champagne-deep: #d9c3b3;
+
+      --slate-ink: #3e4b57;
+      --slate-chip: #4e5d6c;
+
+      /* Map existing app tokens to Daily Routine Day Mode */
+      --bg-main: #5c6d7b;
+      --bg-card: #f6f2e6;
+      --bg-card-hover: #efe9da;
+      --bg-elevated: #efe9da;
+      --bg-input: #ffffff;
+      --border-subtle: rgba(62, 75, 87, 0.12);
+      --border-strong: rgba(62, 75, 87, 0.24);
+
+      --text-primary: #3e4b57;
+      --text-secondary: #66707a;
+      --text-muted: #84909b;
+
+      --accent-sky: #3d7d96;
+      --accent-sky-bg: rgba(61, 125, 150, 0.14);
+      --accent-green: #2c8a66;
+      --accent-green-light: #217353;
+      --accent-green-bg: rgba(44, 138, 102, 0.14);
+      --accent-amber: #c97b1e;
+      --accent-amber-light: #a86210;
+      --accent-amber-bg: rgba(247, 196, 124, 0.36);
+      --accent-red: #d4554a;
+      --accent-red-light: #c04338;
+      --accent-red-bg: rgba(236, 142, 114, 0.24);
+      --accent-purple: #6b5fa7;
+      --accent-purple-bg: rgba(107, 95, 167, 0.14);
+
+      --shadow-module: 0 12px 28px rgba(30, 42, 54, 0.18);
+      --shadow-card: 0 8px 20px rgba(30, 42, 54, 0.12);
+      --shadow-sm: 0 4px 12px rgba(30, 42, 54, 0.1);
+    }
+
+    body.dark-mode {
+      --bg-slate: #1d262f;
+      --bg-slate-deep: #151c24;
+      --apricot: #5c4630;
+      --peach-coral: #694136;
+      --mist-blue: #2b3845;
+      --mist-blue-light: #354554;
+      --oatmeal: #242d36;
+      --oatmeal-soft: #1d252d;
+      --blush: #4f3535;
+      --salmon: #7a4236;
+      --champagne: #2c353e;
+      --champagne-deep: #232b33;
+
+      --slate-ink: #f3efe6;
+      --slate-chip: #161d24;
+
+      --bg-main: #1d262f;
+      --bg-card: #242d36;
+      --bg-card-hover: #2d3844;
+      --bg-elevated: #1d252d;
+      --bg-input: #161d24;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.18);
+
+      --text-primary: #f3efe6;
+      --text-secondary: #b7c2cc;
+      --text-muted: #8a99a8;
+
+      --accent-sky: #7cc4db;
+      --accent-sky-bg: rgba(124, 196, 219, 0.16);
+      --accent-green: #4cc397;
+      --accent-green-light: #5fd3a7;
+      --accent-green-bg: rgba(76, 195, 151, 0.16);
+      --accent-amber: #f7c47c;
+      --accent-amber-light: #f7c47c;
+      --accent-amber-bg: rgba(247, 196, 124, 0.18);
+      --accent-red: #f28b82;
+      --accent-red-light: #f28b82;
+      --accent-red-bg: rgba(242, 139, 130, 0.18);
+      --accent-purple: #c4b5fd;
+      --accent-purple-bg: rgba(196, 181, 253, 0.16);
+
+      --shadow-module: 0 14px 32px rgba(0, 0, 0, 0.42);
+      --shadow-card: 0 8px 20px rgba(0, 0, 0, 0.32);
+      --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.28);
+    }
+
+    body {
+      font-family: 'Prompt', 'Plus Jakarta Sans', 'Leelawadee UI', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(155deg, var(--bg-slate) 0%, var(--bg-slate-deep) 100%);
+      background-attachment: fixed;
+      color: var(--text-primary);
+      transition: background 0.28s ease, color 0.28s ease;
+    }
+
+    /* Topbar directly on Nordic Slate Canvas */
+    .brand-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #f7c47c, #ec8e72);
+      border: 2.5px solid rgba(255, 255, 255, 0.78);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .brand-icon svg {
+      color: #3e4b57;
+    }
+
+    .brand h1 {
+      color: #ffffff;
+      font-size: 1.42rem;
+    }
+
+    .brand p {
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    /* Pill Buttons matching Daily Routine */
+    .btn {
+      border-radius: 9999px;
+      border: 1px solid var(--border-subtle);
+      background: #ffffff;
+      color: var(--slate-ink);
+      font-weight: 600;
+      padding: 8px 15px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    body.dark-mode .btn {
+      background: var(--oatmeal-soft);
+      color: #f3efe6;
+    }
+
+    .btn:hover {
+      background: var(--oatmeal);
+      transform: translateY(-1px);
+    }
+
+    body.dark-mode .btn:hover {
+      background: var(--bg-card-hover);
+    }
+
+    .btn-primary {
+      background: var(--slate-chip);
+      border-color: transparent;
+      color: #ffffff;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-primary:hover {
+      background: #3e4b57;
+      filter: brightness(1.06);
+      color: #ffffff;
+    }
+
+    .btn-purple {
+      background: linear-gradient(135deg, #ec8e72, #df785b);
+      border-color: transparent;
+      color: #ffffff;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-purple:hover {
+      background: linear-gradient(135deg, #df785b, #cc674b);
+      color: #ffffff;
+    }
+
+    .btn-success {
+      background: linear-gradient(135deg, #f7c47c, #f2a88b);
+      border-color: transparent;
+      color: #3e4b57;
+    }
+
+    body.dark-mode .btn-success {
+      background: linear-gradient(135deg, #5c4630, #694136);
+      color: #f3efe6;
+    }
+
+    .btn-success:hover {
+      filter: brightness(1.04);
+    }
+
+    .btn-canvas-ghost {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+      box-shadow: none;
+    }
+
+    .btn-canvas-ghost:hover {
+      background: rgba(255, 255, 255, 0.26);
+      color: #ffffff;
+    }
+
+    /* Animated Day/Night Switch (Uiverse.io RiccardoRapelli/jolly-chicken-91, MIT License) */
+    .day-night-switch {
+      position: relative;
+      display: inline-block;
+      width: 58px;
+      height: 32px;
+      flex-shrink: 0;
+    }
+
+    .day-night-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .dn-slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 999px;
+      transition: background 0.3s ease;
+      overflow: hidden;
+    }
+
+    .dn-sun-moon {
+      position: absolute;
+      height: 22px;
+      width: 22px;
+      left: 4px;
+      bottom: 4px;
+      border-radius: 50%;
+      background: #f7c47c;
+      transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .dn-crater {
+      position: absolute;
+      background: #cbd6e0;
+      border-radius: 50%;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .dn-crater-1 { width: 5px; height: 5px; top: 4px; left: 10px; }
+    .dn-crater-2 { width: 4px; height: 4px; top: 12px; left: 5px; }
+
+    .dn-stars {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .dn-star {
+      position: absolute;
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: #ffffff;
+    }
+
+    .day-night-switch input:checked + .dn-slider {
+      background: #151c24;
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    .day-night-switch input:checked + .dn-slider .dn-sun-moon {
+      transform: translateX(26px);
+      background: #f6f2e6;
+    }
+
+    .day-night-switch input:checked + .dn-slider .dn-crater,
+    .day-night-switch input:checked + .dn-slider .dn-stars {
+      opacity: 1;
+    }
+
+    /* Warm Oatmeal Cards & Modules */
+    .card,
+    .chart-card {
+      background: var(--oatmeal);
+      border: 1px solid var(--border-subtle);
+      border-radius: 24px;
+      box-shadow: var(--shadow-module);
+    }
+
+    /* Honey-Apricot to Peach-Coral Hero for Profile & Device */
+    .apricot-hero-section {
+      background: linear-gradient(125deg, var(--apricot) 0%, var(--apricot) 54%, var(--peach-coral) 54.5%, var(--peach-coral) 100%);
+      border: none;
+      border-radius: 26px;
+      padding: 20px 22px;
+      box-shadow: var(--shadow-module);
+      color: var(--text-primary);
+    }
+
+    .apricot-hero-section .profile-inner {
+      display: grid;
+      grid-template-columns: 1.15fr 1.85fr;
+      gap: 18px;
+      align-items: center;
+      margin-top: 12px;
+    }
+
+    .apricot-hero-section .patient-block {
+      border-right: 1px dashed rgba(62, 75, 87, 0.22);
+      padding-right: 16px;
+    }
+
+    body.dark-mode .apricot-hero-section .patient-block {
+      border-right-color: rgba(255, 255, 255, 0.16);
+    }
+
+    .apricot-hero-section .avatar {
+      background: var(--slate-chip);
+      color: #f7c47c;
+      border: 2px solid rgba(255, 255, 255, 0.6);
+      border-radius: 16px;
+    }
+
+    .apricot-hero-section .hn-pill {
+      background: var(--slate-chip);
+      color: #ffffff;
+      border: none;
+    }
+
+    .apricot-hero-section .patient-meta,
+    .apricot-hero-section .patient-meta strong {
+      color: var(--text-primary);
+    }
+
+    .apricot-hero-section .device-item {
+      background: var(--oatmeal);
+      border: none;
+      border-radius: 16px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Dusty Mist-Blue Module for KPI Cards */
+    .mist-kpi-module {
+      background: linear-gradient(155deg, var(--mist-blue-light) 0%, var(--mist-blue) 100%);
+      border-radius: 26px;
+      padding: 18px 20px 20px;
+      box-shadow: var(--shadow-module);
+    }
+
+    .mist-kpi-module .collapse-title {
+      color: #ffffff;
+    }
+
+    .mist-kpi-module .collapse-summary-inline {
+      color: rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.18);
+      border-color: rgba(255, 255, 255, 0.26);
+    }
+
+    .mist-kpi-module .kpi-card {
+      background: var(--oatmeal);
+      border-radius: 20px;
+      border: none;
+      box-shadow: var(--shadow-card);
+    }
+
+    /* Filter Bar on Slate Canvas */
+    .segmented {
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 9999px;
+      padding: 4px;
+    }
+
+    .segmented button {
+      color: rgba(255, 255, 255, 0.88);
+      border-radius: 9999px;
+    }
+
+    .segmented button.active {
+      background: var(--oatmeal);
+      color: var(--slate-ink);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card .segmented {
+      background: var(--oatmeal-soft);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .card .segmented button {
+      color: var(--text-secondary);
+    }
+
+    .card .segmented button.active {
+      background: var(--slate-chip);
+      color: #ffffff;
+    }
+
+    .period-summary {
+      color: rgba(255, 255, 255, 0.92);
+      font-weight: 500;
+    }
+
+    /* Table & Inner Surfaces */
+    .insight-item,
+    .clinical-notes-list li,
+    .mobile-log-card {
+      background: #ffffff;
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    body.dark-mode .insight-item,
+    body.dark-mode .clinical-notes-list li,
+    body.dark-mode .mobile-log-card {
+      background: var(--oatmeal-soft);
+    }
+
+    .mobile-metric {
+      background: var(--oatmeal-soft);
+    }
+
+    body.dark-mode .mobile-metric {
+      background: rgba(15, 23, 42, 0.45);
+    }
+
+    .table-wrap {
+      background: #ffffff;
+      border-radius: 18px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    body.dark-mode .table-wrap {
+      background: var(--oatmeal-soft);
+    }
+
+    thead th {
+      background: var(--slate-chip);
+      color: #ffffff;
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: rgba(247, 196, 124, 0.16);
+    }
+
+    body.dark-mode tbody tr:hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .progress-marker {
+      background: var(--slate-ink);
+    }
+
+    .interpret-card {
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+    }
+
+    body.dark-mode .interpret-card {
+      background: var(--oatmeal-soft);
+    }
+
+    .upload-dropzone {
+      background: #ffffff;
+      border-color: rgba(78, 93, 108, 0.35);
+    }
+
+    body.dark-mode .upload-dropzone {
+      background: var(--oatmeal-soft);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .toast {
+      background: var(--slate-chip);
+      color: #ffffff;
+      border: none;
+      border-radius: 14px;
+      box-shadow: var(--shadow-module);
+    }
+
+    /* =========================================================================
+       Collapsible Sections & Compact Mode ("ย่อข้อมูล")
+       ========================================================================= */
+    .collapse-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .collapse-bar-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .collapse-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-primary);
+    }
+
+    .collapse-summary-inline {
+      display: none;
+      font-size: 0.78rem;
+      font-weight: 500;
+      padding: 3px 11px;
+      border-radius: 9999px;
+      background: var(--oatmeal-soft);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .is-collapsed .collapse-summary-inline {
+      display: inline-block;
+    }
+
+    .is-collapsed .collapse-body {
+      display: none !important;
+    }
+
+    .collapse-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 12px;
+      border-radius: 9999px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.65);
+      color: var(--slate-ink);
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    body.dark-mode .collapse-toggle-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: #f3efe6;
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+
+    .collapse-toggle-btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .collapse-chevron {
+      display: inline-block;
+      transition: transform 0.2s ease;
+      font-size: 0.72rem;
+    }
+
+    .is-collapsed .collapse-chevron {
+      transform: rotate(-90deg);
+    }
+
+    .collapse-body {
+      margin-top: 14px;
+    }
+
+    .section-shell-bar {
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 18px;
+      padding: 11px 16px;
+      margin-bottom: 12px;
+    }
+
+    .section-shell-bar .collapse-title {
+      color: #ffffff;
+    }
+
+    .section-shell-bar .collapse-summary-inline {
+      background: rgba(255, 255, 255, 0.18);
+      border-color: rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+    }
+
+    /* Compact Table Mode */
+    .table-compact .col-optional {
+      display: none;
+    }
+
+    .table-compact tbody td {
+      padding: 8px 10px;
+    }
+
+    @media (max-width: 1080px) {
+      .apricot-hero-section .profile-inner {
+        grid-template-columns: 1fr;
+      }
+      .apricot-hero-section .patient-block {
+        border-right: none;
+        border-bottom: 1px dashed rgba(62, 75, 87, 0.22);
+        padding-right: 0;
+        padding-bottom: 12px;
+      }
+    }
+
+    @media print {
+      .is-collapsed .collapse-body {
+        display: block !important;
+      }
+      .collapse-toggle-btn,
+      .day-night-switch,
+      .section-shell-bar {
+        display: none !important;
+      }
+      .apricot-hero-section,
+      .mist-kpi-module {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+      }
+      .mobile-quick-actions,
+      .mobile-bottom-dock,
+      .mobile-tools-drawer,
+      .mobile-menu-btn {
+        display: none !important;
+      }
+      body[data-mobile-tab] .mobile-order-wrap > * {
+        display: block !important;
+      }
+    }
+
+    /* =========================================================================
+       Mobile-First App Layout (≤ 768px)
+       ========================================================================= */
+    .mobile-menu-btn,
+    .mobile-quick-actions,
+    .mobile-tools-drawer,
+    .mobile-bottom-dock {
+      display: none;
+    }
+
+    .mobile-order-wrap {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .mobile-log-details {
+      border-top: 1px dashed var(--border-subtle);
+      padding-top: 8px;
+      margin-top: 2px;
+    }
+
+    .mobile-log-details summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--accent-sky);
+      user-select: none;
+    }
+
+    .mobile-log-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .mobile-log-details[open] .m-det-arrow {
+      transform: rotate(180deg);
+    }
+
+    .m-det-arrow {
+      display: inline-block;
+      transition: transform 0.18s ease;
+      font-size: 0.7rem;
+    }
+
+    @media (max-width: 768px) {
+      .container {
+        padding: 12px 12px 104px;
+      }
+
+      /* Compact Mobile Header */
+      .topbar {
+        flex-wrap: nowrap;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+        gap: 8px;
+      }
+
+      .brand {
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .brand-icon {
+        width: 40px;
+        height: 40px;
+      }
+
+      .brand h1 {
+        font-size: 1.12rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .brand p {
+        font-size: 0.72rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .topbar-actions {
+        width: auto;
+        flex-wrap: nowrap;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+
+      /* Hide desktop toolbar buttons on mobile (moved to quick-actions & drawer) */
+      .topbar-actions > .btn:not(.mobile-menu-btn) {
+        display: none;
+      }
+
+      .mobile-menu-btn {
+        display: inline-flex;
+        padding: 7px 11px;
+        font-size: 0.8rem;
+      }
+
+      /* Mobile Collapsible Tools Drawer */
+      .mobile-tools-drawer {
+        display: none;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        padding: 12px;
+        margin-bottom: 12px;
+        border-radius: 18px;
+        background: var(--oatmeal);
+        box-shadow: var(--shadow-card);
+      }
+
+      .mobile-tools-drawer.open {
+        display: grid;
+      }
+
+      .mobile-tools-drawer .btn {
+        width: 100%;
+        padding: 9px 10px;
+        font-size: 0.8rem;
+      }
+
+      /* Thumb-friendly 2-Button Quick Action Row */
+      .mobile-quick-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+
+      .mobile-quick-actions .btn {
+        padding: 11px 10px;
+        font-size: 0.86rem;
+        border-radius: 16px;
+      }
+
+      /* Reorder sections for Mobile priority: KPI -> Profile -> Filter -> Insights/Charts/Logs */
+      #secKpi { order: 1; }
+      #secProfile { order: 2; }
+      #mainFilterBar { order: 3; }
+      #secInsights { order: 4; }
+      #secCharts { order: 5; }
+      #secLogs { order: 6; }
+
+      /* Tab-based visibility on Mobile */
+      body[data-mobile-tab="overview"] #secCharts,
+      body[data-mobile-tab="overview"] #secLogs {
+        display: none !important;
+      }
+
+      body[data-mobile-tab="charts"] #secKpi,
+      body[data-mobile-tab="charts"] #secProfile,
+      body[data-mobile-tab="charts"] #secInsights,
+      body[data-mobile-tab="charts"] #secLogs {
+        display: none !important;
+      }
+
+      body[data-mobile-tab="logs"] #secKpi,
+      body[data-mobile-tab="logs"] #secProfile,
+      body[data-mobile-tab="logs"] #secInsights,
+      body[data-mobile-tab="logs"] #secCharts {
+        display: none !important;
+      }
+
+      /* Compact KPI 2x2 grid on Mobile */
+      .mist-kpi-module {
+        padding: 14px;
+        border-radius: 22px;
+      }
+
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px;
+      }
+
+      .kpi-card {
+        padding: 12px;
+        gap: 6px;
+        border-radius: 16px;
+      }
+
+      .kpi-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+      }
+
+      .kpi-value {
+        font-size: 1.42rem;
+      }
+
+      .kpi-sub {
+        font-size: 0.71rem;
+      }
+
+      .apricot-hero-section {
+        padding: 14px 16px;
+        border-radius: 20px;
+      }
+
+      .chart-box {
+        height: 220px;
+      }
+
+      .filter-bar {
+        margin-bottom: 12px;
+      }
+
+      .segmented {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .segmented button {
+        flex: 1;
+        padding: 6px 6px;
+        font-size: 0.74rem;
+        text-align: center;
+      }
+
+      /* Sticky Champagne Bottom Dock (Daily Routine Aesthetic) */
+      .mobile-bottom-dock {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+        position: fixed;
+        left: 12px;
+        right: 12px;
+        bottom: max(10px, env(safe-area-inset-bottom));
+        padding: 7px;
+        border-radius: 24px;
+        background: linear-gradient(170deg, var(--champagne) 0%, var(--champagne-deep) 100%);
+        box-shadow: 0 12px 32px rgba(20, 30, 40, 0.34);
+        border: 1px solid rgba(255, 255, 255, 0.45);
+        z-index: 900;
+      }
+
+      body.dark-mode .mobile-bottom-dock {
+        border-color: rgba(255, 255, 255, 0.12);
+      }
+
+      .dock-btn {
+        border: none;
+        background: transparent;
+        color: var(--slate-ink);
+        border-radius: 18px;
+        padding: 8px 4px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        font-family: inherit;
+        font-size: 0.71rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.16s ease;
+      }
+
+      .dock-btn svg {
+        width: 19px;
+        height: 19px;
+      }
+
+      .dock-btn.active {
+        background: var(--slate-chip);
+        color: #ffffff;
+        box-shadow: var(--shadow-sm);
+      }
+
+      .dock-btn.active svg {
+        color: #f7c47c;
+      }
+
+      .dock-btn.dock-scan {
+        background: linear-gradient(135deg, #ec8e72, #df785b);
+        color: #ffffff;
+        box-shadow: var(--shadow-sm);
+      }
+    }
+
+    @media (max-width: 350px) {
+      .kpi-grid {
+        grid-template-columns: 1fr !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Print-only Clinical Report Header -->
+    <div class="print-only-header">
+      <div>
+        <h1 style="font-size: 18px; font-weight: 700;">CPAP Therapy Summary Report</h1>
+        <p style="font-size: 11px; color: #475569;">รายงานสรุปผลการรักษาด้วยเครื่องอัดอากาศแรงดันบวก (CPAP) สำหรับพบแพทย์</p>
+      </div>
+      <div style="text-align: right; font-size: 10px; color: #475569;">
+        <div id="printGeneratedAt"></div>
+        <div id="printPeriodLabel"></div>
+      </div>
+    </div>
+
+    <!-- Top Navigation / Action Bar -->
+    <header class="topbar no-print">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+            <path d="M19 3v4"/><path d="M21 5h-4"/>
+          </svg>
+        </div>
+        <div>
+          <h1>CPAP Therapy Tracker</h1>
+          <p>ระบบติดตามผลการรักษาภาวะหยุดหายใจขณะหลับ</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="btn btn-purple" id="btnOpenScan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          สแกนรูป / แปลผล
+        </button>
+        <button class="btn btn-primary" id="btnAddLog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+          บันทึกข้อมูลรายวัน
+        </button>
+        <button class="btn btn-success" id="btnPrint">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          พิมพ์รายงาน
+        </button>
+        <button class="btn btn-canvas-ghost" id="btnToggleCollapseAll" title="ย่อหรือขยายข้อมูลทุกส่วน">
+          ⊟ ย่อทั้งหมด
+        </button>
+        <button class="btn" id="btnExport" title="ส่งออกไฟล์ JSON">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export
+        </button>
+        <button class="btn" id="btnImport" title="นำเข้าไฟล์ JSON">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Import
+        </button>
+        <input type="file" id="importFileInput" accept="application/json,.json" hidden />
+        <button class="btn" id="btnReset" title="คืนค่าข้อมูลตั้งต้น">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          รีเซ็ต
+        </button>
+        <label class="day-night-switch" title="สลับโหมดกลางวัน / กลางคืน" aria-label="สลับโหมดกลางวันและกลางคืน">
+          <input type="checkbox" id="themeToggleInput" />
+          <span class="dn-slider">
+            <span class="dn-stars">
+              <span class="dn-star" style="top:8px; left:10px;"></span>
+              <span class="dn-star" style="top:18px; left:16px;"></span>
+              <span class="dn-star" style="top:11px; left:22px;"></span>
+            </span>
+            <span class="dn-sun-moon">
+              <span class="dn-crater dn-crater-1"></span>
+              <span class="dn-crater dn-crater-2"></span>
+            </span>
+          </span>
+        </label>
+        <button type="button" class="btn btn-canvas-ghost mobile-menu-btn" id="btnMobileMenu" aria-label="เมนูเครื่องมือ">
+          ⋯ เมนู
+        </button>
+      </div>
+    </header>
+
+    <!-- Mobile Tools Drawer (hidden by default) -->
+    <div class="mobile-tools-drawer no-print" id="mobileToolsDrawer">
+      <button type="button" class="btn btn-success" id="mBtnPrint">🖨️ พิมพ์รายงานแพทย์</button>
+      <button type="button" class="btn" id="mBtnCollapseAll">⊟ ย่อ/ขยายทั้งหมด</button>
+      <button type="button" class="btn" id="mBtnExport">⬇️ Export JSON</button>
+      <button type="button" class="btn" id="mBtnImport">⬆️ Import JSON</button>
+      <button type="button" class="btn" id="mBtnReset" style="grid-column: 1 / -1;">↺ รีเซ็ตกลับข้อมูลตั้งต้น</button>
+    </div>
+
+    <!-- Mobile Quick Actions (2 Thumb-Friendly Buttons) -->
+    <div class="mobile-quick-actions no-print">
+      <button type="button" class="btn btn-purple" id="mBtnScan">
+        📷 สแกนรูป / แปลผล
+      </button>
+      <button type="button" class="btn btn-primary" id="mBtnAddLog">
+        ＋ บันทึกวันนี้
+      </button>
+    </div>
+
+    <div class="mobile-order-wrap">
+    <!-- 1. Profile & Device Header (Honey-Apricot Hero) -->
+    <section class="apricot-hero-section section-gap collapsible-section" data-section="profile" id="secProfile">
+      <div class="collapse-bar" data-toggle-section="profile">
+        <div class="collapse-bar-left">
+          <span class="collapse-title">👤 ข้อมูลผู้ป่วยและอุปกรณ์ CPAP</span>
+          <span class="collapse-summary-inline" id="profileCollapseSummary"></span>
+        </div>
+        <button type="button" class="collapse-toggle-btn no-print">
+          <span class="collapse-btn-label">ย่อ</span>
+          <span class="collapse-chevron">▼</span>
+        </button>
+      </div>
+      <div class="collapse-body">
+        <div class="profile-inner" id="profileSection"></div>
+      </div>
+    </section>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar no-print" id="mainFilterBar">
+      <div class="segmented" id="rangeFilter">
+        <button data-range="all" class="active">ข้อมูลทั้งหมด</button>
+        <button data-range="7">7 คืนล่าสุด</button>
+        <button data-range="30">30 คืนล่าสุด</button>
+        <button data-range="sd">SD Card</button>
+        <button data-range="screen">หน้าจอเครื่อง</button>
+      </div>
+      <div class="period-summary" id="periodSummary"></div>
+    </div>
+
+    <!-- 2. KPI Cards (Dusty Mist-Blue Module) -->
+    <section class="mist-kpi-module section-gap collapsible-section" data-section="kpi" id="secKpi">
+      <div class="collapse-bar" data-toggle-section="kpi">
+        <div class="collapse-bar-left">
+          <span class="collapse-title">📊 สรุปภาพรวมผลการรักษา (KPI Overview)</span>
+          <span class="collapse-summary-inline" id="kpiCollapseSummary"></span>
+        </div>
+        <button type="button" class="collapse-toggle-btn no-print">
+          <span class="collapse-btn-label">ย่อ</span>
+          <span class="collapse-chevron">▼</span>
+        </button>
+      </div>
+      <div class="collapse-body">
+        <div class="kpi-grid" id="kpiGrid"></div>
+      </div>
+    </section>
+
+    <!-- Smart Insights & Clinical Notes -->
+    <section class="section-gap collapsible-section" data-section="insights" id="secInsights">
+      <div class="collapse-bar section-shell-bar no-print" data-toggle-section="insights">
+        <div class="collapse-bar-left">
+          <span class="collapse-title">💡 วิเคราะห์อัตโนมัติ & บันทึกทางคลินิก</span>
+          <span class="collapse-summary-inline" id="insightsCollapseSummary">คลิกเพื่อขยายดูข้อวิเคราะห์และบันทึกแพทย์</span>
+        </div>
+        <button type="button" class="collapse-toggle-btn">
+          <span class="collapse-btn-label">ย่อ</span>
+          <span class="collapse-chevron">▼</span>
+        </button>
+      </div>
+      <div class="collapse-body" style="margin-top:0;">
+        <div class="insights-grid">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-sky)" stroke-width="2"><path d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7Z"/><path d="M9 21h6"/></svg>
+                  วิเคราะห์อัตโนมัติ (Smart Insights)
+                </div>
+                <div class="card-subtitle">ประเมินผลเทียบเกณฑ์มาตรฐานการรักษา CPAP</div>
+              </div>
+            </div>
+            <div class="insight-list" id="smartInsightsList"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                  บันทึกทางคลินิก (Clinical Notes)
+                </div>
+                <div class="card-subtitle">ข้อสังเกตสำคัญสำหรับติดตามอาการกับแพทย์</div>
+              </div>
+              <button class="btn btn-sm no-print" id="btnAddClinicalNote">+ เพิ่มโน้ต</button>
+            </div>
+            <ul class="clinical-notes-list" id="clinicalNotesList"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Interactive Charts -->
+    <section class="section-gap collapsible-section" data-section="charts" id="secCharts">
+      <div class="collapse-bar section-shell-bar no-print" data-toggle-section="charts">
+        <div class="collapse-bar-left">
+          <span class="collapse-title">📈 กราฟแนวโน้มผลการรักษา (4 กราฟ)</span>
+          <span class="collapse-summary-inline">ชั่วโมงนอน · AHI · แรงดันลม · การรั่วหน้ากาก</span>
+        </div>
+        <button type="button" class="collapse-toggle-btn">
+          <span class="collapse-btn-label">ย่อ</span>
+          <span class="collapse-chevron">▼</span>
+        </button>
+      </div>
+      <div class="collapse-body" style="margin-top:0;">
+        <div class="charts-grid">
+          <!-- Duration Chart -->
+          <div class="chart-card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">ชั่วโมงการนอน (Sleep Duration)</div>
+                <div class="card-subtitle">เทียบเกณฑ์ขั้นต่ำ 4 ชม. และเกณฑ์สดชื่น 7 ชม.</div>
+              </div>
+              <div class="legend-inline">
+                <span class="legend-item"><span class="legend-swatch" style="background:#2c8a66"></span>≥7 ชม.</span>
+                <span class="legend-item"><span class="legend-swatch" style="background:#e59d3c"></span>4–6.9 ชม.</span>
+                <span class="legend-item"><span class="legend-swatch" style="background:#d96255"></span>&lt;4 ชม.</span>
+              </div>
+            </div>
+            <div class="chart-box">
+              <canvas id="durationChart"></canvas>
+            </div>
+          </div>
+
+          <!-- AHI Chart -->
+          <div class="chart-card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">ดัชนี AHI (Events / Hour)</div>
+                <div class="card-subtitle">เพดานปกติ &lt; 5.0 ครั้ง/ชม.</div>
+              </div>
+              <div class="legend-inline">
+                <span class="legend-item"><span class="legend-swatch" style="background:#3d7d96"></span>AHI</span>
+                <span class="legend-item"><span class="legend-swatch" style="background:#d96255"></span>เพดาน 5.0</span>
+              </div>
+            </div>
+            <div class="chart-box">
+              <canvas id="ahiChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Pressure Chart -->
+          <div class="chart-card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">แรงดันลม (IPAP / EPAP / Avg Pressure)</div>
+                <div class="card-subtitle">หน่วย cmH₂O (ตั้งค่า AUTO 5.0 – 15.0)</div>
+              </div>
+            </div>
+            <div class="chart-box">
+              <canvas id="pressureChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Leak Chart -->
+          <div class="chart-card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">การรั่วของหน้ากาก (Avg Leak)</div>
+                <div class="card-subtitle">เกณฑ์ปกติ ≤ 24.0 L/min</div>
+              </div>
+              <div class="legend-inline">
+                <span class="legend-item"><span class="legend-swatch" style="background:#2c8a66"></span>ปกติ</span>
+                <span class="legend-item"><span class="legend-swatch" style="background:#e59d3c"></span>เกณฑ์ 24 L/min</span>
+              </div>
+            </div>
+            <div class="chart-box">
+              <canvas id="leakChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Sleep Logs History Table -->
+    <section class="card collapsible-section" data-section="logs" id="secLogs">
+      <div class="collapse-bar" data-toggle-section="logs">
+        <div class="collapse-bar-left">
+          <div>
+            <div class="collapse-title">📋 ประวัติการบันทึกผลการนอน (Daily Sleep Logs)</div>
+            <div class="card-subtitle" id="logsCountSubtitle">แสดงรายการบันทึกทั้งหมด</div>
+          </div>
+          <span class="collapse-summary-inline" id="logsCollapseSummary"></span>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;" class="no-print">
+          <button type="button" class="btn btn-sm" id="btnCompactTable" title="ย่อคอลัมน์และแสดงรายการแบบกะทัดรัด">☰ มุมมองกะทัดรัด</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnAddLogSecondary">+ เพิ่มบันทึกใหม่</button>
+          <button type="button" class="collapse-toggle-btn">
+            <span class="collapse-btn-label">ย่อ</span>
+            <span class="collapse-chevron">▼</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="collapse-body">
+        <div class="table-controls no-print">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="searchInput" placeholder="ค้นหาวันที่, แหล่งข้อมูล, หมายเหตุ..." />
+          </div>
+          <div class="segmented" id="feelingFilter">
+            <button data-feeling="all" class="active">ทุกอาการ</button>
+            <button data-feeling="สดชื่น">สดชื่น</button>
+            <button data-feeling="ปกติ">ปกติ</button>
+            <button data-feeling="ยังง่วงค้าง">ยังง่วงค้าง</button>
+          </div>
+        </div>
+
+        <div class="table-wrap" id="logsTableWrap">
+          <table>
+            <thead>
+              <tr>
+                <th>วันที่ / แหล่งข้อมูล</th>
+                <th>ชั่วโมงนอน</th>
+                <th>AHI</th>
+                <th>แรงดันลม (cmH₂O)</th>
+                <th>Leak (L/min)</th>
+                <th class="col-optional">TV / BR / MV</th>
+                <th>ความรู้สึกหลังตื่น</th>
+                <th class="col-optional">หมายเหตุ</th>
+                <th class="actions-col" style="text-align:right;">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="logsTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="mobile-logs" id="mobileLogsList"></div>
+      </div>
+    </section>
+    </div><!-- /.mobile-order-wrap -->
+  </div>
+
+  <!-- Mobile Sticky Bottom Navigation Dock -->
+  <nav class="mobile-bottom-dock no-print" id="mobileBottomDock" aria-label="เมนูหลักบนมือถือ">
+    <button type="button" class="dock-btn active" data-tab="overview">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      ภาพรวม
+    </button>
+    <button type="button" class="dock-btn" data-tab="charts">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+      กราฟ
+    </button>
+    <button type="button" class="dock-btn" data-tab="logs">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+      ประวัติ
+    </button>
+    <button type="button" class="dock-btn dock-scan" data-tab="scan">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      สแกนรูป
+    </button>
+  </nav>
+
+  <!-- Daily Log Modal -->
+  <div class="modal-backdrop" id="logModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="logModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="logModalTitle">บันทึกข้อมูล CPAP รายวัน</h2>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button type="button" class="btn btn-sm btn-purple" id="btnSwitchToScan">📷 อ่านจากรูป</button>
+          <button class="btn btn-icon-ghost" id="btnCloseModal" aria-label="ปิดหน้าต่าง">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+      <form id="logForm">
+        <div class="modal-body">
+          <input type="hidden" id="editLogId" />
+
+          <div class="form-section-label">ข้อมูลหลัก (หน้าจอเครื่อง Ventmed)</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="fDate">วันที่ *</label>
+              <input type="date" id="fDate" required />
+            </div>
+            <div class="form-group">
+              <label for="fDuration">ระยะเวลาใช้งาน (ชม.) *</label>
+              <input type="number" id="fDuration" step="0.01" min="0" max="24" placeholder="เช่น 7.5" required />
+            </div>
+            <div class="form-group">
+              <label for="fAhi">AHI / Events Per Hour *</label>
+              <input type="number" id="fAhi" step="0.01" min="0" max="150" placeholder="เช่น 1.2" required />
+            </div>
+
+            <div class="form-group">
+              <label for="fAvgIpap">Avg IPAP (cmH₂O)</label>
+              <input type="number" id="fAvgIpap" step="0.1" min="0" max="30" placeholder="เช่น 10.0" />
+            </div>
+            <div class="form-group">
+              <label for="fAvgEpap">Avg EPAP (cmH₂O)</label>
+              <input type="number" id="fAvgEpap" step="0.1" min="0" max="30" placeholder="เช่น 7.5" />
+            </div>
+            <div class="form-group">
+              <label for="fAvgLeak">Avg Leak (L/min)</label>
+              <input type="number" id="fAvgLeak" step="0.1" min="0" max="150" placeholder="เช่น 19.5" />
+            </div>
+
+            <div class="form-group">
+              <label for="fAvgTv">Avg TV (mL)</label>
+              <input type="number" id="fAvgTv" step="1" min="0" max="2000" placeholder="เช่น 550" />
+            </div>
+            <div class="form-group">
+              <label for="fAvgBr">Avg BR (bpm)</label>
+              <input type="number" id="fAvgBr" step="0.1" min="0" max="60" placeholder="เช่น 12.6" />
+            </div>
+            <div class="form-group">
+              <label for="fAvgMv">Avg MV (L/min)</label>
+              <input type="number" id="fAvgMv" step="0.1" min="0" max="30" placeholder="เช่น 6.8" />
+            </div>
+          </div>
+
+          <div class="form-section-label">ความรู้สึกหลังตื่นนอน & หมายเหตุ</div>
+          <div class="form-grid-2">
+            <div class="form-group span-2">
+              <label>ระดับความสดชื่นหลังตื่นนอน</label>
+              <input type="hidden" id="fFeeling" value="สดชื่น" />
+              <div class="feeling-selector" id="feelingSelector">
+                <button type="button" class="feeling-option selected-green" data-val="สดชื่น">😊 สดชื่น</button>
+                <button type="button" class="feeling-option" data-val="ปกติ">😐 ปกติ</button>
+                <button type="button" class="feeling-option" data-val="ยังง่วงค้าง">😴 ยังง่วงค้าง</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="fSource">แหล่งข้อมูล</label>
+              <select id="fSource">
+                <option value="Device Screen">Device Screen (หน้าจอเครื่อง)</option>
+                <option value="SD Card Report">SD Card Report</option>
+                <option value="Manual">บันทึกด้วยตนเอง</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="fCumulative">ชั่วโมงสะสมรวม (ชม.)</label>
+              <input type="number" id="fCumulative" step="0.1" min="0" placeholder="เช่น 86.0" />
+            </div>
+            <div class="form-group span-2">
+              <label for="fNote">หมายเหตุอาการ / ข้อสังเกต</label>
+              <textarea id="fNote" rows="2" placeholder="เช่น นอนหลับสนิท ไม่ตื่นกลางดึก หน้ากากไม่รั่ว..."></textarea>
+            </div>
+          </div>
+
+          <details class="advanced-fields">
+            <summary>ข้อมูลเพิ่มเติมจาก SD Card (Avg/P95/Max Pressure, OSA, CSA, Snore)</summary>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="fAvgPressure">Avg Pressure (cmH₂O)</label>
+                <input type="number" id="fAvgPressure" step="0.1" min="0" max="30" />
+              </div>
+              <div class="form-group">
+                <label for="fP95Pressure">P95 Pressure (cmH₂O)</label>
+                <input type="number" id="fP95Pressure" step="0.1" min="0" max="30" />
+              </div>
+              <div class="form-group">
+                <label for="fMaxPressure">Max Pressure (cmH₂O)</label>
+                <input type="number" id="fMaxPressure" step="0.1" min="0" max="30" />
+              </div>
+              <div class="form-group">
+                <label for="fOsa">OSA (ครั้ง)</label>
+                <input type="number" id="fOsa" step="1" min="0" />
+              </div>
+              <div class="form-group">
+                <label for="fCsa">CSA (ครั้ง)</label>
+                <input type="number" id="fCsa" step="1" min="0" />
+              </div>
+              <div class="form-group">
+                <label for="fSnore">Snore Count (ครั้ง)</label>
+                <input type="number" id="fSnore" step="1" min="0" />
+              </div>
+            </div>
+          </details>
+
+          <div class="live-preview" id="livePreview">
+            <span>สถานะเบื้องต้น:</span>
+            <span class="badge badge-slate">กรอกค่าเพื่อดูการประเมิน</span>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn" id="btnCancelModal">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary">บันทึกข้อมูล</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Image Scan & Clinical Interpretation Modal -->
+  <div class="modal-backdrop" id="scanModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="scanModalTitle">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2 id="scanModalTitle">📷 อัปโหลดรูปหน้าจอเครื่อง / รายงาน เพื่ออ่านค่าและแปลผล</h2>
+        <button class="btn btn-icon-ghost" id="btnCloseScanModal" aria-label="ปิดหน้าต่าง">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Upload Dropzone -->
+        <div class="upload-dropzone" id="uploadDropzone">
+          <input type="file" id="scanImageInput" accept="image/*" hidden />
+          <div id="uploadPrompt">
+            <div class="upload-dropzone-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </div>
+            <div style="font-weight:600; font-size:0.95rem;">คลิกเลือกรูป, ถ่ายรูป, ลากไฟล์มาวาง หรือวางภาพ (Ctrl+V)</div>
+            <div style="font-size:0.8rem; color:var(--text-secondary); margin-top:4px;">รองรับภาพถ่ายหน้าจอเครื่อง Ventmed DF-20A และภาพหน้าจอรายงาน SD Card</div>
+          </div>
+          <div class="upload-preview-wrap" id="uploadPreviewWrap">
+            <img id="scanPreviewImg" class="upload-preview-img" alt="ตัวอย่างรูปภาพ CPAP" />
+            <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+              <button type="button" class="btn btn-sm" id="btnChangeImage">เปลี่ยนรูปภาพ</button>
+              <button type="button" class="btn btn-sm btn-danger-ghost" style="color:var(--accent-red-light);" id="btnClearImage">ลบรูป</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Engine Selection -->
+        <div class="scan-engine-row">
+          <div>
+            <div style="font-size:0.82rem; font-weight:600; color:var(--text-primary);">โหมดการอ่านค่าจากภาพ</div>
+            <div style="font-size:0.75rem; color:var(--text-secondary);">เลือกอ่านฟรีในเครื่อง หรือใช้ Gemini AI Vision เพื่อความแม่นยำสูงสุด</div>
+          </div>
+          <div class="segmented" id="scanEngineToggle">
+            <button type="button" data-engine="local" class="active">⚡ OCR ในเครื่อง (ฟรี)</button>
+            <button type="button" data-engine="gemini">✨ Gemini AI Vision</button>
+          </div>
+        </div>
+
+        <div class="api-key-box" id="geminiKeyBox">
+          <div class="form-group">
+            <label for="geminiApiKeyInput">Gemini API Key (บันทึกเฉพาะในเครื่องของคุณ ไม่ส่งไปที่อื่น)</label>
+            <div style="display:flex; gap:8px;">
+              <input type="password" id="geminiApiKeyInput" placeholder="วาง API Key เช่น AIzaSy..." />
+              <button type="button" class="btn btn-sm" id="btnSaveGeminiKey">บันทึก Key</button>
+            </div>
+            <span style="font-size:0.74rem; color:var(--text-secondary);">สามารถขอคีย์ฟรีได้ที่ Google AI Studio (aistudio.google.com) — ใช้โมเดล Gemini 2.5 Flash อ่านจอเครื่องที่มีแสงสะท้อนได้แม่นยำมาก</span>
+          </div>
+        </div>
+
+        <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-purple" id="btnRunScan" style="flex:1;" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            เริ่มอ่านค่าและแปลผลจากรูปภาพ
+          </button>
+        </div>
+
+        <!-- Progress -->
+        <div class="scan-progress-wrap" id="scanProgressWrap">
+          <div style="display:flex; justify-content:space-between; font-size:0.82rem;">
+            <span id="scanProgressText">กำลังเตรียมวิเคราะห์ภาพ...</span>
+            <span id="scanProgressPct">0%</span>
+          </div>
+          <div class="scan-progress-bar">
+            <div class="scan-progress-fill" id="scanProgressFill"></div>
+          </div>
+        </div>
+
+        <!-- Results & Interpretation -->
+        <div class="scan-result-area" id="scanResultArea">
+          <div class="interpret-card" id="scanInterpretCard">
+            <!-- Populated dynamically -->
+          </div>
+
+          <div class="form-section-label">ตรวจสอบ / แก้ไขค่าที่อ่านได้ก่อนบันทึก (ปรับตัวเลขแล้วผลแปลจะอัปเดตทันที)</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="sDate">วันที่</label>
+              <input type="date" id="sDate" />
+            </div>
+            <div class="form-group">
+              <label for="sDuration">ชั่วโมงนอน (ชม.)</label>
+              <input type="number" id="sDuration" step="0.01" min="0" max="24" placeholder="-" />
+            </div>
+            <div class="form-group">
+              <label for="sAhi">AHI (ครั้ง/ชม.)</label>
+              <input type="number" id="sAhi" step="0.01" min="0" max="150" placeholder="-" />
+            </div>
+
+            <div class="form-group">
+              <label for="sAvgIpap">Avg IPAP (cmH₂O)</label>
+              <input type="number" id="sAvgIpap" step="0.1" min="0" max="30" placeholder="-" />
+            </div>
+            <div class="form-group">
+              <label for="sAvgEpap">Avg EPAP (cmH₂O)</label>
+              <input type="number" id="sAvgEpap" step="0.1" min="0" max="30" placeholder="-" />
+            </div>
+            <div class="form-group">
+              <label for="sAvgLeak">Avg Leak (L/min)</label>
+              <input type="number" id="sAvgLeak" step="0.1" min="0" max="150" placeholder="-" />
+            </div>
+
+            <div class="form-group">
+              <label for="sAvgTv">Avg TV (mL)</label>
+              <input type="number" id="sAvgTv" step="1" min="0" max="2000" placeholder="-" />
+            </div>
+            <div class="form-group">
+              <label for="sAvgBr">Avg BR (bpm)</label>
+              <input type="number" id="sAvgBr" step="0.1" min="0" max="60" placeholder="-" />
+            </div>
+            <div class="form-group">
+              <label for="sAvgMv">Avg MV (L/min)</label>
+              <input type="number" id="sAvgMv" step="0.1" min="0" max="30" placeholder="-" />
+            </div>
+
+            <div class="form-group">
+              <label for="sAvgPressure">Avg Pressure</label>
+              <input type="number" id="sAvgPressure" step="0.1" min="0" max="30" placeholder="-" />
+            </div>
+            <div class="form-group">
+              <label for="sMaxPressure">Max Pressure</label>
+              <input type="number" id="sMaxPressure" step="0.1" min="0" max="30" placeholder="-" />
+            </div>
+            <div class="form-group">
+              <label for="sCumulative">ชั่วโมงสะสมรวม</label>
+              <input type="number" id="sCumulative" step="0.1" min="0" placeholder="-" />
+            </div>
+
+            <div class="form-group">
+              <label for="sFeeling">ความรู้สึกหลังตื่น</label>
+              <select id="sFeeling">
+                <option value="สดชื่น">😊 สดชื่น</option>
+                <option value="ปกติ">😐 ปกติ</option>
+                <option value="ยังง่วงค้าง">😴 ยังง่วงค้าง</option>
+              </select>
+            </div>
+            <div class="form-group span-2">
+              <label for="sNote">หมายเหตุ (สรุปอัตโนมัติ แก้ไขได้)</label>
+              <input type="text" id="sNote" placeholder="หมายเหตุ..." />
+            </div>
+          </div>
+
+          <label style="display:flex; align-items:center; gap:8px; margin-top:12px; font-size:0.83rem; color:var(--text-secondary); cursor:pointer;">
+            <input type="checkbox" id="sAttachImage" checked style="width:16px; height:16px; accent-color:#38bdf8;" />
+            แนบรูปภาพย่อไว้ในรายการบันทึก (สามารถคลิกดูย้อนหลังได้)
+          </label>
+
+          <details class="advanced-fields" style="margin-top:10px;">
+            <summary>ดูข้อความดิบที่อ่านได้จากภาพ (Raw OCR / AI Output)</summary>
+            <pre id="scanRawOutput" style="white-space:pre-wrap; font-size:0.76rem; color:var(--text-secondary); max-height:160px; overflow:auto; font-family:monospace;"></pre>
+          </details>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn" id="btnCancelScanModal">ปิด</button>
+        <button type="button" class="btn" id="btnApplyScanToForm" style="display:none;">📝 ส่งไปฟอร์มละเอียด</button>
+        <button type="button" class="btn btn-primary" id="btnSaveScanDirect" style="display:none;">💾 บันทึกลงประวัติทันที</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Image Lightbox Modal -->
+  <div class="modal-backdrop" id="lightboxBackdrop" role="dialog" aria-modal="true">
+    <div class="modal" style="max-width:680px;">
+      <div class="modal-header">
+        <h2 id="lightboxTitle">รูปภาพบันทึก CPAP</h2>
+        <button class="btn btn-icon-ghost" id="btnCloseLightbox" aria-label="ปิดหน้าต่าง">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" style="text-align:center;">
+        <img id="lightboxImg" class="lightbox-img" alt="รูปภาพบันทึก CPAP" />
+        <p id="lightboxCaption" style="margin-top:10px; font-size:0.84rem; color:var(--text-secondary);"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // =========================================================================
+    // 1. Pre-loaded Default Data
+    // =========================================================================
+    const STORAGE_KEY = 'cpap_therapy_tracker_v1';
+
+    const defaultData = {
+      patientProfile: {
+        name: "นายกรกฎ เย็นคงคา",
+        hn: "5670294",
+        age: 46,
+        gender: "Male",
+        clinic: "Rama PAP Clinic",
+        doctor: "อ.พญ.ภาพันธ์ คงจันทร์",
+        device: {
+          brand: "Ventmed",
+          model: "DF-20A (DF-20A-M)",
+          serialNumber: "DF1190620253007",
+          workMode: "AUTO",
+          minPressure: 5.0,
+          maxPressure: 15.0,
+          startPressure: 5.0,
+          rampTimeMin: 20,
+          eprLevel: 2,
+          humidityLevel: 0,
+          maskType: "Nasal Mask",
+          maskModel: "NS8 Size L"
+        },
+        clinicalNotes: [
+          "ค่า AHI ควบคุมได้ดีมาก (< 5 ครั้ง/ชม. ทุกคืน) และหน้ากาก NS8 Size L กระชับดี (Leak ปกติ)",
+          "เมื่อนอนได้ 7.8 - 8.7 ชม. ตื่นมาสดชื่นชัดเจน แต่หากนอน 5.0 ชม. แม้ AHI จะต่ำ (2.0-2.2) ก็ยังรู้สึกง่วงค้างจากการนอนไม่ครบรอบ",
+          "ในรายงาน SD Card ช่วง 10-16 พ.ย. 2026 พบตัวเลขการกรน (Snore) หลงเหลือในบางคืน และแรงดันขึ้นแตะเพดาน 15 cmH2O ใน 2 คืน"
+        ]
+      },
+      sleepLogs: [
+        {
+          id: "2026-11-10",
+          date: "2026-11-10",
+          source: "SD Card Report",
+          durationHours: 6.81,
+          ahi: 1.77,
+          osa: 10,
+          csa: 2,
+          avgPressure: 9.9,
+          p95Pressure: 14.1,
+          maxPressure: 15.0,
+          avgIpap: null,
+          avgEpap: null,
+          avgLeak: 16.1,
+          snoreCount: 118,
+          avgTv: null,
+          avgBr: null,
+          avgMv: null,
+          totalUsageCumulative: null,
+          morningFeeling: "ปกติ",
+          note: "Low leak, แรงดันขึ้นแตะเพดาน 15.0 cmH2O"
+        },
+        {
+          id: "2026-11-11",
+          date: "2026-11-11",
+          source: "SD Card Report",
+          durationHours: 7.20,
+          ahi: 1.25,
+          osa: 5,
+          csa: 4,
+          avgPressure: 8.6,
+          p95Pressure: 12.0,
+          maxPressure: 14.2,
+          avgIpap: null,
+          avgEpap: null,
+          avgLeak: 16.0,
+          snoreCount: 20,
+          avgTv: null,
+          avgBr: null,
+          avgMv: null,
+          totalUsageCumulative: null,
+          morningFeeling: "สดชื่น",
+          note: "Low leak"
+        },
+        {
+          id: "2026-11-12",
+          date: "2026-11-12",
+          source: "SD Card Report",
+          durationHours: 7.07,
+          ahi: 0.85,
+          osa: 6,
+          csa: 0,
+          avgPressure: 8.1,
+          p95Pressure: 11.2,
+          maxPressure: 13.3,
+          avgIpap: null,
+          avgEpap: null,
+          avgLeak: 15.7,
+          snoreCount: 33,
+          avgTv: null,
+          avgBr: null,
+          avgMv: null,
+          totalUsageCumulative: null,
+          morningFeeling: "สดชื่น",
+          note: "Low leak"
+        },
+        {
+          id: "2026-11-13",
+          date: "2026-11-13",
+          source: "SD Card Report",
+          durationHours: 6.94,
+          ahi: 2.02,
+          osa: 12,
+          csa: 2,
+          avgPressure: 10.5,
+          p95Pressure: 14.3,
+          maxPressure: 15.0,
+          avgIpap: null,
+          avgEpap: null,
+          avgLeak: 18.7,
+          snoreCount: 27,
+          avgTv: null,
+          avgBr: null,
+          avgMv: null,
+          totalUsageCumulative: null,
+          morningFeeling: "ปกติ",
+          note: "Low leak, แรงดันขึ้นแตะเพดาน 15.0 cmH2O"
+        },
+        {
+          id: "2026-11-14",
+          date: "2026-11-14",
+          source: "SD Card Report",
+          durationHours: 8.75,
+          ahi: 1.14,
+          osa: 7,
+          csa: 3,
+          avgPressure: 8.9,
+          p95Pressure: 12.4,
+          maxPressure: 14.4,
+          avgIpap: null,
+          avgEpap: null,
+          avgLeak: 18.0,
+          snoreCount: 151,
+          avgTv: null,
+          avgBr: null,
+          avgMv: null,
+          totalUsageCumulative: null,
+          morningFeeling: "สดชื่น",
+          note: "นอนยาวเต็มอิ่ม, มีตัวเลขกรน 151 ครั้ง"
+        },
+        {
+          id: "2026-11-15",
+          date: "2026-11-15",
+          source: "SD Card Report",
+          durationHours: 4.72,
+          ahi: 0.63,
+          osa: 1,
+          csa: 2,
+          avgPressure: 7.0,
+          p95Pressure: 10.0,
+          maxPressure: 11.8,
+          avgIpap: null,
+          avgEpap: null,
+          avgLeak: 15.7,
+          snoreCount: 15,
+          avgTv: null,
+          avgBr: null,
+          avgMv: null,
+          totalUsageCumulative: null,
+          morningFeeling: "ปกติ",
+          note: "Normal mask fit"
+        },
+        {
+          id: "2026-11-16",
+          date: "2026-11-16",
+          source: "SD Card Report",
+          durationHours: 3.12,
+          ahi: 0.64,
+          osa: 1,
+          csa: 1,
+          avgPressure: 7.1,
+          p95Pressure: 9.9,
+          maxPressure: 11.6,
+          avgIpap: null,
+          avgEpap: null,
+          avgLeak: 20.4,
+          snoreCount: 97,
+          avgTv: null,
+          avgBr: null,
+          avgMv: null,
+          totalUsageCumulative: null,
+          morningFeeling: "ยังง่วงค้าง",
+          note: "ใช้งานสั้นกว่า 4 ชม. (3 ชม. 7 นาที)"
+        },
+        {
+          id: "screen-log-1",
+          date: "2026-12-11",
+          source: "Device Screen (Log 1)",
+          durationHours: 7.2,
+          ahi: 1.5,
+          osa: null,
+          csa: null,
+          avgPressure: null,
+          p95Pressure: null,
+          maxPressure: null,
+          avgIpap: 9.8,
+          avgEpap: 7.0,
+          avgLeak: 20.6,
+          snoreCount: null,
+          avgTv: 531,
+          avgBr: 12.6,
+          avgMv: 6.5,
+          totalUsageCumulative: 25.0,
+          morningFeeling: "สดชื่น",
+          note: "ข้อมูลจากหน้าจอเครื่องชุดที่ 1 (ชั่วโมงสะสม 25.0 ชม.)"
+        },
+        {
+          id: "screen-log-2",
+          date: "2026-12-13",
+          source: "Device Screen (Log 2)",
+          durationHours: 8.7,
+          ahi: 0.9,
+          osa: null,
+          csa: null,
+          avgPressure: null,
+          p95Pressure: null,
+          maxPressure: null,
+          avgIpap: 10.9,
+          avgEpap: 8.0,
+          avgLeak: 20.8,
+          snoreCount: null,
+          avgTv: 591,
+          avgBr: 12.6,
+          avgMv: 7.2,
+          totalUsageCumulative: 73.8,
+          morningFeeling: "สดชื่น",
+          note: "ข้อมูลจากหน้าจอเครื่องชุดล่าสุด (Events/Hr 0.7, Avg AHI 0.9) นอนเต็มอิ่ม ตื่นมาสดชื่นกว่าคืนที่นอนน้อย"
+        },
+        {
+          id: "screen-log-3",
+          date: "2026-12-14",
+          source: "Device Screen (Log 3)",
+          durationHours: 5.0,
+          ahi: 2.2,
+          osa: null,
+          csa: null,
+          avgPressure: null,
+          p95Pressure: null,
+          maxPressure: null,
+          avgIpap: 10.0,
+          avgEpap: 7.6,
+          avgLeak: 19.3,
+          snoreCount: null,
+          avgTv: 536,
+          avgBr: 12.7,
+          avgMv: 6.6,
+          totalUsageCumulative: 78.8,
+          morningFeeling: "ยังง่วงค้าง",
+          note: "ข้อมูลจากหน้าจอเครื่องชุดล่าสุด (Events/Hr 2.0, Avg AHI 2.2) คุมการหายใจได้ดี แต่ตื่นแล้วยังง่วงเพราะชั่วโมงนอนสั้น (5.0 ชม.)"
+        }
+      ]
+    };
+
+    // =========================================================================
+    // 2. State & Storage Management
+    // =========================================================================
+    let appData = loadData();
+    let activeRange = 'all';
+    let activeFeeling = 'all';
+    let searchQuery = '';
+    const charts = {};
+
+    function clone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const init = clone(defaultData);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(init));
+          return init;
+        }
+        const parsed = JSON.parse(raw);
+        if (!parsed.patientProfile || !Array.isArray(parsed.sleepLogs)) {
+          return clone(defaultData);
+        }
+        return parsed;
+      } catch (err) {
+        console.error('Failed to load localStorage:', err);
+        return clone(defaultData);
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      } catch (err) {
+        showToast('ไม่สามารถบันทึกข้อมูลลง LocalStorage ได้');
+      }
+    }
+
+    // =========================================================================
+    // 3. Clinical Thresholds & Helpers
+    // =========================================================================
+    function getAhiStatus(val) {
+      if (val === null || val === undefined || isNaN(val)) {
+        return { level: 'slate', label: 'ไม่มีข้อมูล', text: '-' };
+      }
+      if (val < 5.0) return { level: 'green', label: 'ปกติ / ควบคุมได้ดี' };
+      if (val <= 15.0) return { level: 'amber', label: 'ระดับเล็กน้อย-ปานกลาง' };
+      return { level: 'red', label: 'สูง / ควรปรึกษาแพทย์' };
+    }
+
+    function getDurationStatus(hrs) {
+      if (hrs === null || hrs === undefined || isNaN(hrs)) {
+        return { level: 'slate', label: 'ไม่มีข้อมูล' };
+      }
+      if (hrs < 4.0) return { level: 'red', label: 'ต่ำกว่าเกณฑ์รักษา' };
+      if (hrs < 7.0) return { level: 'amber', label: 'ผ่านเกณฑ์ แต่อาจง่วงค้าง' };
+      return { level: 'green', label: 'นอนเต็มรอบ ตื่นสดชื่น' };
+    }
+
+    function getLeakStatus(val) {
+      if (val === null || val === undefined || isNaN(val)) {
+        return { level: 'slate', label: 'ไม่มีข้อมูล' };
+      }
+      if (val <= 24.0) return { level: 'green', label: 'หน้ากากกระชับปกติ' };
+      if (val <= 35.0) return { level: 'amber', label: 'หน้ากากเริ่มรั่วสูง' };
+      return { level: 'red', label: 'หน้ากากรั่วมาก' };
+    }
+
+    function getFeelingBadge(feeling) {
+      if (feeling === 'สดชื่น') return '<span class="badge badge-green">😊 สดชื่น</span>';
+      if (feeling === 'ปกติ') return '<span class="badge badge-sky">😐 ปกติ</span>';
+      if (feeling === 'ยังง่วงค้าง') return '<span class="badge badge-amber">😴 ยังง่วงค้าง</span>';
+      return `<span class="badge badge-slate">${escapeHtml(feeling || '-')}</span>`;
+    }
+
+    function formatHoursToHm(hours) {
+      if (hours === null || hours === undefined || isNaN(hours)) return '-';
+      const h = Math.floor(hours);
+      const m = Math.round((hours - h) * 60);
+      if (m === 60) return `${h + 1} ชม. 0 นาที`;
+      return `${h} ชม. ${m} นาที`;
+    }
+
+    function formatThaiDate(isoDate, short = false) {
+      if (!isoDate) return '-';
+      const parts = isoDate.split('-');
+      if (parts.length !== 3) return isoDate;
+      const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+      const y = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10) - 1;
+      const d = parseInt(parts[2], 10);
+      if (short) return `${d} ${months[m]}`;
+      return `${d} ${months[m]} ${y}`;
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function numOrNull(val) {
+      if (val === '' || val === null || val === undefined) return null;
+      const n = Number(val);
+      return isNaN(n) ? null : n;
+    }
+
+    function avg(arr) {
+      const valid = arr.filter(v => v !== null && v !== undefined && !isNaN(v));
+      if (!valid.length) return null;
+      return valid.reduce((a, b) => a + b, 0) / valid.length;
+    }
+
+    function getSortedLogsAsc(logs) {
+      return [...logs].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    }
+
+    function getFilteredLogsByRange() {
+      const sorted = getSortedLogsAsc(appData.sleepLogs);
+      if (activeRange === '7') return sorted.slice(-7);
+      if (activeRange === '30') return sorted.slice(-30);
+      if (activeRange === 'sd') return sorted.filter(l => (l.source || '').toLowerCase().includes('sd'));
+      if (activeRange === 'screen') return sorted.filter(l => (l.source || '').toLowerCase().includes('screen'));
+      return sorted;
+    }
+
+    // =========================================================================
+    // 4. Custom Chart.js Horizontal Threshold Line Plugin
+    // =========================================================================
+    const thresholdLinePlugin = {
+      id: 'thresholdLines',
+      afterDatasetsDraw(chart, args, pluginOptions) {
+        const lines = pluginOptions && pluginOptions.lines;
+        if (!lines || !lines.length) return;
+        const { ctx, chartArea: { left, right, top, bottom }, scales: { y } } = chart;
+        if (!y) return;
+
+        ctx.save();
+        lines.forEach(line => {
+          const yPos = y.getPixelForValue(line.value);
+          if (yPos < top - 5 || yPos > bottom + 5) return;
+
+          ctx.beginPath();
+          ctx.setLineDash(line.dash || [6, 4]);
+          ctx.lineWidth = line.width || 1.6;
+          ctx.strokeStyle = line.color || '#f59e0b';
+          ctx.moveTo(left, yPos);
+          ctx.lineTo(right, yPos);
+          ctx.stroke();
+
+          if (line.label) {
+            ctx.setLineDash([]);
+            ctx.font = '600 11px "IBM Plex Sans Thai", "Inter", sans-serif';
+            const textWidth = ctx.measureText(line.label).width;
+            const padX = 6;
+            const padY = 3;
+            const boxW = textWidth + padX * 2;
+            const boxH = 18;
+            const xBox = line.align === 'left' ? left + 6 : right - boxW - 6;
+            const yBox = yPos - boxH - 4 < top ? yPos + 4 : yPos - boxH - 4;
+
+            ctx.fillStyle = document.body.classList.contains('dark-mode')
+              ? 'rgba(29, 38, 47, 0.92)'
+              : 'rgba(246, 242, 230, 0.95)';
+            ctx.beginPath();
+            if (typeof ctx.roundRect === 'function') {
+              ctx.roundRect(xBox, yBox, boxW, boxH, 4);
+            } else {
+              ctx.rect(xBox, yBox, boxW, boxH);
+            }
+            ctx.fill();
+            ctx.strokeStyle = line.color || '#f59e0b';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            ctx.fillStyle = line.color || '#f59e0b';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(line.label, xBox + padX, yBox + boxH / 2 + 0.5);
+          }
+        });
+        ctx.restore();
+      }
+    };
+
+    if (window.Chart) {
+      Chart.register(thresholdLinePlugin);
+      Chart.defaults.color = '#94a3b8';
+      Chart.defaults.font.family = '"IBM Plex Sans Thai", "Inter", sans-serif';
+    }
+
+    // =========================================================================
+    // 5. Render Functions
+    // =========================================================================
+    function renderAll() {
+      const rangeLogs = getFilteredLogsByRange();
+      renderProfile();
+      renderPeriodSummary(rangeLogs);
+      renderKPIs(rangeLogs);
+      renderSmartInsights(rangeLogs);
+      renderClinicalNotes();
+      renderCharts(rangeLogs);
+      renderLogsTable(rangeLogs);
+      updatePrintHeader(rangeLogs);
+    }
+
+    function renderProfile() {
+      const p = appData.patientProfile;
+      const d = p.device;
+      const initials = (p.name || 'CP').replace(/^(นาย|นาง|นางสาว)\s*/, '').slice(0, 2);
+      const genderThai = p.gender === 'Male' ? 'ชาย' : p.gender === 'Female' ? 'หญิง' : p.gender;
+
+      const summaryEl = document.getElementById('profileCollapseSummary');
+      if (summaryEl) {
+        summaryEl.textContent = `${p.name} · HN ${p.hn} · ${d.brand} ${d.model} · ${d.maskModel}`;
+      }
+
+      document.getElementById('profileSection').innerHTML = `
+        <div class="patient-block">
+          <div class="avatar">${escapeHtml(initials)}</div>
+          <div>
+            <div class="patient-name">
+              <span>${escapeHtml(p.name)}</span>
+              <span class="hn-pill">HN ${escapeHtml(p.hn)}</span>
+            </div>
+            <div class="patient-meta">
+              <span>อายุ <strong>${escapeHtml(p.age)} ปี</strong> · เพศ <strong>${escapeHtml(genderThai)}</strong></span>
+              <span>คลินิก: <strong>${escapeHtml(p.clinic)}</strong></span>
+              <span>แพทย์ผู้ดูแล: <strong>${escapeHtml(p.doctor)}</strong></span>
+            </div>
+          </div>
+        </div>
+        <div class="device-grid">
+          <div class="device-item">
+            <div class="device-item-label">เครื่อง CPAP</div>
+            <div class="device-item-value">${escapeHtml(d.brand)} ${escapeHtml(d.model)}</div>
+            <div class="device-item-sub">S/N: ${escapeHtml(d.serialNumber)}</div>
+          </div>
+          <div class="device-item">
+            <div class="device-item-label">โหมด & แรงดันลม</div>
+            <div class="device-item-value">${escapeHtml(d.workMode)} ${d.minPressure.toFixed(1)} – ${d.maxPressure.toFixed(1)} cmH₂O</div>
+            <div class="device-item-sub">Start ${d.startPressure.toFixed(1)} · Ramp ${d.rampTimeMin} นาที · EPR ${d.eprLevel} · Humid ${d.humidityLevel}</div>
+          </div>
+          <div class="device-item">
+            <div class="device-item-label">หน้ากาก (Mask)</div>
+            <div class="device-item-value">${escapeHtml(d.maskModel)}</div>
+            <div class="device-item-sub">${escapeHtml(d.maskType)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPeriodSummary(logs) {
+      const el = document.getElementById('periodSummary');
+      if (!logs.length) {
+        el.textContent = 'ยังไม่มีข้อมูลในช่วงที่เลือก';
+        return;
+      }
+      const first = formatThaiDate(logs[0].date);
+      const last = formatThaiDate(logs[logs.length - 1].date);
+      el.innerHTML = `แสดง <strong>${logs.length} คืน</strong> (${first} – ${last})`;
+    }
+
+    function renderKPIs(logs) {
+      const avgAhi = avg(logs.map(l => l.ahi));
+      const avgDur = avg(logs.map(l => l.durationHours));
+      const avgLeak = avg(logs.map(l => l.avgLeak));
+
+      const totalNights = logs.length;
+      const nightsGe4 = logs.filter(l => (l.durationHours || 0) >= 4.0).length;
+      const nightsGe7 = logs.filter(l => (l.durationHours || 0) >= 7.0).length;
+      const compliancePct = totalNights ? (nightsGe4 / totalNights) * 100 : 0;
+
+      const ahiSt = getAhiStatus(avgAhi);
+      const durSt = getDurationStatus(avgDur);
+      const leakSt = getLeakStatus(avgLeak);
+      const compSt = compliancePct >= 70
+        ? { level: 'green', label: 'ผ่านเกณฑ์มาตรฐาน (≥70%)' }
+        : { level: 'red', label: 'ต่ำกว่าเกณฑ์มาตรฐาน (<70%)' };
+
+      const maxAhi = totalNights ? Math.max(...logs.map(l => l.ahi ?? 0)) : null;
+      const maxLeak = totalNights ? Math.max(...logs.map(l => l.avgLeak ?? 0)) : null;
+
+      const kpiSummaryEl = document.getElementById('kpiCollapseSummary');
+      if (kpiSummaryEl) {
+        kpiSummaryEl.textContent = totalNights
+          ? `AHI ${avgAhi !== null ? avgAhi.toFixed(2) : '-'} · นอน ${avgDur !== null ? avgDur.toFixed(2) : '-'} ชม. · ≥4ชม. ${compliancePct.toFixed(0)}% · Leak ${avgLeak !== null ? avgLeak.toFixed(1) : '-'}`
+          : 'ยังไม่มีข้อมูล';
+      }
+
+      document.getElementById('kpiGrid').innerHTML = `
+        <div class="kpi-card status-${ahiSt.level}">
+          <div class="kpi-header">
+            <span class="kpi-title">ค่าเฉลี่ย AHI</span>
+            <span class="badge badge-${ahiSt.level}"><span class="badge-dot"></span>${ahiSt.label}</span>
+          </div>
+          <div class="kpi-value-row">
+            <span class="kpi-value">${avgAhi !== null ? avgAhi.toFixed(2) : '-'}</span>
+            <span class="kpi-unit">ครั้ง/ชม.</span>
+          </div>
+          <div class="kpi-sub">เกณฑ์ปกติ &lt; 5.0 · สูงสุดในช่วง ${maxAhi !== null ? maxAhi.toFixed(2) : '-'}</div>
+        </div>
+
+        <div class="kpi-card status-${durSt.level}">
+          <div class="kpi-header">
+            <span class="kpi-title">ชั่วโมงใช้งานเฉลี่ย</span>
+            <span class="badge badge-${durSt.level}"><span class="badge-dot"></span>${durSt.label}</span>
+          </div>
+          <div class="kpi-value-row">
+            <span class="kpi-value">${avgDur !== null ? avgDur.toFixed(2) : '-'}</span>
+            <span class="kpi-unit">ชม./คืน</span>
+          </div>
+          <div class="kpi-sub">${avgDur !== null ? formatHoursToHm(avgDur) : '-'} · เป้าหมายสดชื่น ≥ 7.0 ชม.</div>
+        </div>
+
+        <div class="kpi-card status-${compSt.level}">
+          <div class="kpi-header">
+            <span class="kpi-title">วันที่ใช้งาน ≥ 4 ชม.</span>
+            <span class="badge badge-${compSt.level}"><span class="badge-dot"></span>${compSt.label}</span>
+          </div>
+          <div class="kpi-value-row">
+            <span class="kpi-value">${totalNights ? compliancePct.toFixed(0) : '-'}%</span>
+            <span class="kpi-unit">(${nightsGe4}/${totalNights} คืน)</span>
+          </div>
+          <div>
+            <div class="progress-wrap">
+              <div class="progress-fill" style="width:${Math.min(100, compliancePct)}%; background:${compliancePct >= 70 ? '#10b981' : '#ef4444'}"></div>
+              <div class="progress-marker" title="เกณฑ์มาตรฐาน 70%"></div>
+            </div>
+            <div class="kpi-sub" style="margin-top:6px;">นอนเต็มรอบ ≥ 7 ชม.: <strong>${nightsGe7}/${totalNights} คืน</strong></div>
+          </div>
+        </div>
+
+        <div class="kpi-card status-${leakSt.level}">
+          <div class="kpi-header">
+            <span class="kpi-title">การรั่วของหน้ากากเฉลี่ย</span>
+            <span class="badge badge-${leakSt.level}"><span class="badge-dot"></span>${leakSt.label}</span>
+          </div>
+          <div class="kpi-value-row">
+            <span class="kpi-value">${avgLeak !== null ? avgLeak.toFixed(1) : '-'}</span>
+            <span class="kpi-unit">L/min</span>
+          </div>
+          <div class="kpi-sub">เกณฑ์ปกติ ≤ 24.0 · สูงสุดในช่วง ${maxLeak !== null ? maxLeak.toFixed(1) : '-'} L/min</div>
+        </div>
+      `;
+    }
+
+    function renderSmartInsights(logs) {
+      const container = document.getElementById('smartInsightsList');
+      if (!logs.length) {
+        container.innerHTML = `<div class="insight-item level-sky"><div class="insight-icon">ℹ️</div><div class="insight-body"><strong>ยังไม่มีข้อมูล</strong><p>กดปุ่ม "บันทึกข้อมูลรายวัน" เพื่อเริ่มติดตามผลการรักษา</p></div></div>`;
+        return;
+      }
+
+      const insights = [];
+      const maxPSetting = appData.patientProfile.device.maxPressure || 15.0;
+
+      // 1. AHI Analysis
+      const avgAhi = avg(logs.map(l => l.ahi));
+      const allUnder5 = logs.every(l => (l.ahi ?? 0) < 5.0);
+      if (allUnder5) {
+        insights.push({
+          level: 'green',
+          icon: '✅',
+          title: `ควบคุมการหยุดหายใจได้ดีเยี่ยมทุกคืน (Avg AHI ${avgAhi.toFixed(2)})`,
+          desc: `ทุกคืนในช่วงที่เลือกมีค่า AHI ต่ำกว่าเกณฑ์ปกติ 5.0 ครั้ง/ชม. แสดงว่าการรักษาด้วยเครื่อง CPAP ได้ผลดีมาก`
+        });
+      } else if (avgAhi < 5.0) {
+        const highCount = logs.filter(l => (l.ahi ?? 0) >= 5.0).length;
+        insights.push({
+          level: 'amber',
+          icon: '⚠️',
+          title: `ค่าเฉลี่ย AHI อยู่ในเกณฑ์ปกติ (${avgAhi.toFixed(2)}) แต่มีบางคืนเกิน 5.0`,
+          desc: `พบ ${highCount} คืนที่ AHI ≥ 5.0 ควรสังเกตท่านอน การรั่วของหน้ากาก หรืออาการคัดจมูกร่วมด้วย`
+        });
+      } else {
+        insights.push({
+          level: 'red',
+          icon: '🚨',
+          title: `ค่าเฉลี่ย AHI สูงกว่าเกณฑ์ (${avgAhi.toFixed(2)} ครั้ง/ชม.)`,
+          desc: `ควรนำข้อมูลจาก SD Card และรายงานนี้ปรึกษาแพทย์เพื่อประเมินการปรับแรงดันลม`
+        });
+      }
+
+      // 2. Duration vs Freshness Analysis
+      const freshLogs = logs.filter(l => l.morningFeeling === 'สดชื่น');
+      const sleepyLogs = logs.filter(l => l.morningFeeling === 'ยังง่วงค้าง');
+      const shortNights = logs.filter(l => (l.durationHours ?? 0) < 4.0);
+
+      if (freshLogs.length && sleepyLogs.length) {
+        const avgFreshDur = avg(freshLogs.map(l => l.durationHours));
+        const avgSleepyDur = avg(sleepyLogs.map(l => l.durationHours));
+        insights.push({
+          level: avgSleepyDur < 6.5 ? 'amber' : 'sky',
+          icon: '🌙',
+          title: `ความสัมพันธ์ชั่วโมงนอนกับความสดชื่นชัดเจน`,
+          desc: `คืนที่ตื่น "สดชื่น" นอนเฉลี่ย ${avgFreshDur.toFixed(1)} ชม. เทียบกับคืนที่ "ยังง่วงค้าง" ซึ่งนอนเฉลี่ยเพียง ${avgSleepyDur.toFixed(1)} ชม. แนะนำตั้งเป้านอน ≥ 7.0 ชม./คืน`
+        });
+      } else if (shortNights.length > 0) {
+        insights.push({
+          level: 'red',
+          icon: '⏱️',
+          title: `พบ ${shortNights.length} คืนที่ใช้งานต่ำกว่า 4 ชม.`,
+          desc: `การใช้งานต่ำกว่า 4 ชม. ถือว่าต่ำกว่าเกณฑ์การรักษา ควรตรวจสอบความสบายของหน้ากากหรือเวลาเข้านอน`
+        });
+      }
+
+      // 3. Mask Leak Analysis
+      const highLeakLogs = logs.filter(l => (l.avgLeak ?? 0) > 24.0);
+      const avgLeak = avg(logs.map(l => l.avgLeak));
+      if (highLeakLogs.length === 0 && avgLeak !== null) {
+        insights.push({
+          level: 'green',
+          icon: '😷',
+          title: `หน้ากากกระชับดีทุกคืน (Avg Leak ${avgLeak.toFixed(1)} L/min)`,
+          desc: `ไม่มีคืนใดที่มีการรั่วเกิน 24.0 L/min หน้ากาก ${appData.patientProfile.device.maskModel} เหมาะสมดี`
+        });
+      } else if (highLeakLogs.length > 0) {
+        insights.push({
+          level: 'amber',
+          icon: '💨',
+          title: `พบการรั่วของหน้ากากเกินเกณฑ์ ${highLeakLogs.length} คืน (> 24 L/min)`,
+          desc: `ควรปรับสายรัดหน้ากาก ทำความสะอาดซิลิโคน หรือตรวจเช็กอายุการใช้งานของแผ่นรองหน้ากาก`
+        });
+      }
+
+      // 4. Pressure Ceiling / Snore Alert
+      const ceilingLogs = logs.filter(l => l.maxPressure !== null && l.maxPressure >= maxPSetting);
+      const highSnoreLogs = logs.filter(l => l.snoreCount !== null && l.snoreCount >= 50);
+      if (ceilingLogs.length > 0 || highSnoreLogs.length > 0) {
+        const parts = [];
+        if (ceilingLogs.length > 0) parts.push(`แรงดันลมขึ้นแตะเพดาน ${maxPSetting.toFixed(1)} cmH₂O จำนวน ${ceilingLogs.length} คืน`);
+        if (highSnoreLogs.length > 0) parts.push(`พบตัวเลขการกรนสูง (≥50 ครั้ง) จำนวน ${highSnoreLogs.length} คืน`);
+        insights.push({
+          level: 'sky',
+          icon: '🩺',
+          title: `ประเด็นสำหรับปรึกษาแพทย์ในการนัดครั้งถัดไป`,
+          desc: parts.join(' และ ') + ' — อาจนำข้อมูล SD Card ให้แพทย์พิจารณาปรับช่วงแรงดันลม'
+        });
+      }
+
+      container.innerHTML = insights.map(i => `
+        <div class="insight-item level-${i.level}">
+          <div class="insight-icon">${i.icon}</div>
+          <div class="insight-body">
+            <strong>${escapeHtml(i.title)}</strong>
+            <p>${escapeHtml(i.desc)}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderClinicalNotes() {
+      const notes = appData.patientProfile.clinicalNotes || [];
+      const ul = document.getElementById('clinicalNotesList');
+      if (!notes.length) {
+        ul.innerHTML = '<li style="color:var(--text-muted)">ยังไม่มีบันทึกทางคลินิก</li>';
+        return;
+      }
+      ul.innerHTML = notes.map((note, idx) => `
+        <li style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+          <span>${escapeHtml(note)}</span>
+          <button class="btn btn-danger-ghost no-print" style="padding:2px 6px; font-size:0.75rem;" onclick="deleteClinicalNote(${idx})" title="ลบโน้ต">✕</button>
+        </li>
+      `).join('');
+    }
+
+    function renderCharts(logs) {
+      if (!window.Chart) return;
+      const isDark = document.body.classList.contains('dark-mode');
+      Chart.defaults.color = isDark ? '#b7c2cc' : '#4e5d6c';
+      Chart.defaults.font.family = '"Prompt", "Plus Jakarta Sans", sans-serif';
+      const labels = logs.map(l => formatThaiDate(l.date, true));
+
+      // Destroy existing charts
+      Object.values(charts).forEach(c => c && c.destroy());
+
+      const commonGrid = {
+        color: isDark ? 'rgba(255, 255, 255, 0.09)' : 'rgba(62, 75, 87, 0.11)',
+        drawBorder: false
+      };
+
+      const commonTooltip = {
+        backgroundColor: isDark ? 'rgba(22, 29, 36, 0.96)' : 'rgba(62, 75, 87, 0.95)',
+        titleColor: '#ffffff',
+        bodyColor: '#f3efe6',
+        borderColor: isDark ? 'rgba(247, 196, 124, 0.35)' : 'rgba(247, 196, 124, 0.6)',
+        borderWidth: 1,
+        padding: 10,
+        cornerRadius: 10
+      };
+
+      // 1. Duration Chart
+      const durColors = logs.map(l => {
+        const h = l.durationHours ?? 0;
+        if (h < 4.0) return 'rgba(239, 68, 68, 0.85)';
+        if (h < 7.0) return 'rgba(245, 158, 11, 0.85)';
+        return 'rgba(16, 185, 129, 0.85)';
+      });
+
+      charts.duration = new Chart(document.getElementById('durationChart'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'ชั่วโมงนอน (ชม.)',
+            data: logs.map(l => l.durationHours),
+            backgroundColor: durColors,
+            borderRadius: 6,
+            maxBarThickness: 36
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              ...commonTooltip,
+              callbacks: {
+                label: ctx => {
+                  const log = logs[ctx.dataIndex];
+                  return [
+                    `ระยะเวลา: ${log.durationHours.toFixed(2)} ชม. (${formatHoursToHm(log.durationHours)})`,
+                    `ความรู้สึก: ${log.morningFeeling || '-'}`,
+                    `AHI: ${log.ahi !== null ? log.ahi : '-'}`
+                  ];
+                }
+              }
+            },
+            thresholdLines: {
+              lines: [
+                { value: 4.0, color: '#f59e0b', label: 'เกณฑ์ขั้นต่ำ 4 ชม.', dash: [5, 4], align: 'right' },
+                { value: 7.0, color: '#34d399', label: 'เกณฑ์สดชื่น 7 ชม.', dash: [5, 4], align: 'right' }
+              ]
+            }
+          },
+          scales: {
+            x: { grid: { display: false } },
+            y: {
+              beginAtZero: true,
+              suggestedMax: 10,
+              grid: commonGrid,
+              title: { display: true, text: 'ชั่วโมง', color: '#64748b', font: { size: 11 } }
+            }
+          }
+        }
+      });
+
+      // 2. AHI Chart
+      const ahiPointColors = logs.map(l => {
+        const v = l.ahi ?? 0;
+        if (v < 5.0) return '#34d399';
+        if (v <= 15.0) return '#fbbf24';
+        return '#f87171';
+      });
+
+      charts.ahi = new Chart(document.getElementById('ahiChart'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: 'AHI (ครั้ง/ชม.)',
+            data: logs.map(l => l.ahi),
+            borderColor: '#38bdf8',
+            backgroundColor: 'rgba(56, 189, 248, 0.14)',
+            fill: true,
+            tension: 0.3,
+            pointRadius: 5,
+            pointHoverRadius: 7,
+            pointBackgroundColor: ahiPointColors,
+            pointBorderColor: '#0f172a',
+            pointBorderWidth: 1.5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              ...commonTooltip,
+              callbacks: {
+                label: ctx => {
+                  const log = logs[ctx.dataIndex];
+                  const lines = [`AHI: ${log.ahi} ครั้ง/ชม.`];
+                  if (log.osa !== null || log.csa !== null) {
+                    lines.push(`OSA: ${log.osa ?? '-'} · CSA: ${log.csa ?? '-'}`);
+                  }
+                  return lines;
+                }
+              }
+            },
+            thresholdLines: {
+              lines: [
+                { value: 5.0, color: '#ef4444', label: 'เพดานปกติ 5.0', dash: [6, 4], align: 'right' }
+              ]
+            }
+          },
+          scales: {
+            x: { grid: { display: false } },
+            y: {
+              beginAtZero: true,
+              suggestedMax: 6,
+              grid: commonGrid,
+              title: { display: true, text: 'ครั้ง/ชม.', color: '#64748b', font: { size: 11 } }
+            }
+          }
+        }
+      });
+
+      // 3. Pressure Chart
+      const maxPSetting = appData.patientProfile.device.maxPressure || 15.0;
+      charts.pressure = new Chart(document.getElementById('pressureChart'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Avg IPAP',
+              data: logs.map(l => l.avgIpap),
+              borderColor: '#38bdf8',
+              backgroundColor: '#38bdf8',
+              tension: 0.25,
+              pointRadius: 4.5,
+              spanGaps: true
+            },
+            {
+              label: 'Avg EPAP',
+              data: logs.map(l => l.avgEpap),
+              borderColor: '#34d399',
+              backgroundColor: '#34d399',
+              tension: 0.25,
+              pointRadius: 4.5,
+              spanGaps: true
+            },
+            {
+              label: 'Avg Pressure',
+              data: logs.map(l => l.avgPressure),
+              borderColor: '#a78bfa',
+              backgroundColor: '#a78bfa',
+              tension: 0.25,
+              pointRadius: 4.5,
+              spanGaps: true
+            },
+            {
+              label: 'Max Pressure',
+              data: logs.map(l => l.maxPressure),
+              borderColor: '#fbbf24',
+              backgroundColor: '#fbbf24',
+              borderDash: [4, 3],
+              tension: 0.25,
+              pointRadius: 4,
+              spanGaps: true
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: { boxWidth: 10, usePointStyle: true, padding: 12, font: { size: 11 } }
+            },
+            tooltip: commonTooltip,
+            thresholdLines: {
+              lines: [
+                { value: maxPSetting, color: '#f87171', label: `เพดานเครื่อง ${maxPSetting}`, dash: [4, 4], align: 'right' }
+              ]
+            }
+          },
+          scales: {
+            x: { grid: { display: false } },
+            y: {
+              suggestedMin: 4,
+              suggestedMax: 16,
+              grid: commonGrid,
+              title: { display: true, text: 'cmH₂O', color: '#64748b', font: { size: 11 } }
+            }
+          }
+        }
+      });
+
+      // 4. Leak Chart
+      const leakColors = logs.map(l => (l.avgLeak ?? 0) <= 24.0 ? '#10b981' : '#f87171');
+      charts.leak = new Chart(document.getElementById('leakChart'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Avg Leak (L/min)',
+            data: logs.map(l => l.avgLeak),
+            borderColor: '#10b981',
+            backgroundColor: 'rgba(16, 185, 129, 0.14)',
+            fill: true,
+            tension: 0.3,
+            pointRadius: 5,
+            pointHoverRadius: 7,
+            pointBackgroundColor: leakColors,
+            pointBorderColor: '#0f172a',
+            pointBorderWidth: 1.5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              ...commonTooltip,
+              callbacks: {
+                label: ctx => `Avg Leak: ${ctx.parsed.y} L/min`
+              }
+            },
+            thresholdLines: {
+              lines: [
+                { value: 24.0, color: '#f59e0b', label: 'เกณฑ์ปกติ 24 L/min', dash: [6, 4], align: 'right' }
+              ]
+            }
+          },
+          scales: {
+            x: { grid: { display: false } },
+            y: {
+              beginAtZero: true,
+              suggestedMax: 28,
+              grid: commonGrid,
+              title: { display: true, text: 'L/min', color: '#64748b', font: { size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    function renderLogsTable(rangeLogs) {
+      let filtered = [...rangeLogs].reverse(); // newest first
+
+      if (activeFeeling !== 'all') {
+        filtered = filtered.filter(l => l.morningFeeling === activeFeeling);
+      }
+      if (searchQuery.trim()) {
+        const q = searchQuery.trim().toLowerCase();
+        filtered = filtered.filter(l =>
+          (l.date || '').toLowerCase().includes(q) ||
+          formatThaiDate(l.date).toLowerCase().includes(q) ||
+          (l.source || '').toLowerCase().includes(q) ||
+          (l.note || '').toLowerCase().includes(q) ||
+          (l.morningFeeling || '').toLowerCase().includes(q)
+        );
+      }
+
+      document.getElementById('logsCountSubtitle').textContent = `แสดง ${filtered.length} รายการ (เรียงจากล่าสุด)`;
+      const logsSumEl = document.getElementById('logsCollapseSummary');
+      if (logsSumEl) {
+        logsSumEl.textContent = filtered.length
+          ? `${filtered.length} รายการ · ล่าสุด ${formatThaiDate(filtered[0].date)}`
+          : '0 รายการ';
+      }
+
+      const tbody = document.getElementById('logsTableBody');
+      const mobileList = document.getElementById('mobileLogsList');
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:28px; color:var(--text-muted);">ไม่พบรายการที่ตรงกับเงื่อนไข</td></tr>`;
+        mobileList.innerHTML = `<div style="text-align:center; padding:24px; color:var(--text-muted);">ไม่พบรายการที่ตรงกับเงื่อนไข</div>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(log => {
+        const durSt = getDurationStatus(log.durationHours);
+        const ahiSt = getAhiStatus(log.ahi);
+        const leakSt = getLeakStatus(log.avgLeak);
+
+        let pressureHtml = '-';
+        if (log.avgIpap !== null || log.avgEpap !== null) {
+          pressureHtml = `IPAP <strong>${log.avgIpap ?? '-'}</strong> / EPAP <strong>${log.avgEpap ?? '-'}</strong>`;
+        } else if (log.avgPressure !== null) {
+          pressureHtml = `Avg <strong>${log.avgPressure}</strong>`;
+          if (log.maxPressure !== null) {
+            pressureHtml += `<span class="cell-sub">P95: ${log.p95Pressure ?? '-'} · Max: ${log.maxPressure}</span>`;
+          }
+        }
+
+        let respHtml = '<span style="color:var(--text-muted)">-</span>';
+        if (log.avgTv !== null || log.avgBr !== null || log.avgMv !== null) {
+          respHtml = `TV ${log.avgTv ?? '-'}<span class="cell-sub">BR ${log.avgBr ?? '-'} · MV ${log.avgMv ?? '-'}</span>`;
+        } else if (log.snoreCount !== null) {
+          respHtml = `<span class="cell-sub">Snore: ${log.snoreCount} ครั้ง</span>`;
+        }
+
+        return `
+          <tr>
+            <td>
+              <strong>${formatThaiDate(log.date)}</strong>
+              <span class="cell-sub">${escapeHtml(log.source || '-')}</span>
+              ${log.imageThumb ? `<button type="button" class="thumb-pill no-print" onclick="openLightbox('${escapeHtml(log.id)}')">📷 ดูรูป</button>` : ''}
+            </td>
+            <td>
+              <span class="badge badge-${durSt.level}">${log.durationHours !== null ? log.durationHours.toFixed(2) + ' ชม.' : '-'}</span>
+              <span class="cell-sub">${formatHoursToHm(log.durationHours)}</span>
+            </td>
+            <td>
+              <span class="badge badge-${ahiSt.level}">${log.ahi !== null ? log.ahi.toFixed(2) : '-'}</span>
+              ${(log.osa !== null || log.csa !== null) ? `<span class="cell-sub">OSA ${log.osa ?? '-'} / CSA ${log.csa ?? '-'}</span>` : ''}
+            </td>
+            <td>${pressureHtml}</td>
+            <td>
+              <span class="badge badge-${leakSt.level}">${log.avgLeak !== null ? log.avgLeak.toFixed(1) : '-'}</span>
+            </td>
+            <td class="col-optional">${respHtml}</td>
+            <td>${getFeelingBadge(log.morningFeeling)}</td>
+            <td class="note-cell col-optional">${escapeHtml(log.note || '-')}</td>
+            <td class="actions-col">
+              <div class="actions-cell">
+                <button class="btn btn-icon-ghost" onclick="openEditModal('${escapeHtml(log.id)}')" title="แก้ไข">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                </button>
+                <button class="btn btn-danger-ghost" onclick="deleteLog('${escapeHtml(log.id)}')" title="ลบ">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // Mobile Cards
+      mobileList.innerHTML = filtered.map(log => {
+        const durSt = getDurationStatus(log.durationHours);
+        const ahiSt = getAhiStatus(log.ahi);
+        const leakSt = getLeakStatus(log.avgLeak);
+        const pressureText = (log.avgIpap !== null || log.avgEpap !== null)
+          ? `IPAP ${log.avgIpap ?? '-'} / EPAP ${log.avgEpap ?? '-'}`
+          : (log.avgPressure !== null ? `Avg ${log.avgPressure} (Max ${log.maxPressure ?? '-'})` : '-');
+
+        return `
+          <div class="mobile-log-card">
+            <div class="mobile-log-top">
+              <div>
+                <strong>${formatThaiDate(log.date)}</strong>
+                <span class="cell-sub">${escapeHtml(log.source || '-')}</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                ${getFeelingBadge(log.morningFeeling)}
+              </div>
+            </div>
+            <div class="mobile-log-metrics">
+              <div class="mobile-metric">
+                <div class="mobile-metric-label">ชั่วโมงนอน</div>
+                <div class="mobile-metric-val" style="color:var(--accent-${durSt.level === 'green' ? 'green-light' : durSt.level === 'amber' ? 'amber-light' : 'red-light'})">${log.durationHours?.toFixed(2) ?? '-'} ชม.</div>
+              </div>
+              <div class="mobile-metric">
+                <div class="mobile-metric-label">AHI</div>
+                <div class="mobile-metric-val" style="color:var(--accent-${ahiSt.level === 'green' ? 'green-light' : ahiSt.level === 'amber' ? 'amber-light' : 'red-light'})">${log.ahi?.toFixed(2) ?? '-'}</div>
+              </div>
+              <div class="mobile-metric">
+                <div class="mobile-metric-label">Leak</div>
+                <div class="mobile-metric-val" style="color:var(--accent-${leakSt.level === 'green' ? 'green-light' : leakSt.level === 'amber' ? 'amber-light' : 'red-light'})">${log.avgLeak?.toFixed(1) ?? '-'} L/m</div>
+              </div>
+            </div>
+            <details class="mobile-log-details">
+              <summary>
+                <span>ดูรายละเอียด / แก้ไข${log.imageThumb ? ' · 📷 มีรูป' : ''}</span>
+                <span class="m-det-arrow">▼</span>
+              </summary>
+              <div style="font-size:0.8rem; color:var(--text-secondary); margin-top:8px;">
+                <div>แรงดัน: <strong style="color:var(--text-primary)">${pressureText}</strong> cmH₂O</div>
+                ${log.avgTv !== null ? `<div>TV ${log.avgTv} mL · BR ${log.avgBr ?? '-'} bpm · MV ${log.avgMv ?? '-'} L/min</div>` : ''}
+                ${log.note ? `<div style="margin-top:4px; color:var(--text-primary);">📝 ${escapeHtml(log.note)}</div>` : ''}
+              </div>
+              <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:8px;">
+                ${log.imageThumb ? `<button class="btn btn-sm" style="color:var(--accent-purple);" onclick="openLightbox('${escapeHtml(log.id)}')">📷 ดูรูป</button>` : ''}
+                <button class="btn btn-sm" onclick="openEditModal('${escapeHtml(log.id)}')">แก้ไข</button>
+                <button class="btn btn-sm btn-danger-ghost" style="color:var(--accent-red-light);" onclick="deleteLog('${escapeHtml(log.id)}')">ลบ</button>
+              </div>
+            </details>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updatePrintHeader(logs) {
+      const now = new Date();
+      document.getElementById('printGeneratedAt').textContent =
+        `พิมพ์เมื่อ: ${now.toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric' })} ${now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}`;
+      if (logs.length) {
+        document.getElementById('printPeriodLabel').textContent =
+          `ช่วงข้อมูล: ${formatThaiDate(logs[0].date)} – ${formatThaiDate(logs[logs.length - 1].date)} (${logs.length} คืน)`;
+      } else {
+        document.getElementById('printPeriodLabel').textContent = 'ไม่มีข้อมูล';
+      }
+    }
+
+    // =========================================================================
+    // 6. Modal & CRUD Actions
+    // =========================================================================
+    const modalBackdrop = document.getElementById('logModalBackdrop');
+    const logForm = document.getElementById('logForm');
+
+    function setFeelingSelection(val) {
+      document.getElementById('fFeeling').value = val;
+      document.querySelectorAll('#feelingSelector .feeling-option').forEach(btn => {
+        btn.className = 'feeling-option';
+        if (btn.dataset.val === val) {
+          if (val === 'สดชื่น') btn.classList.add('selected-green');
+          else if (val === 'ปกติ') btn.classList.add('selected-sky');
+          else btn.classList.add('selected-amber');
+        }
+      });
+    }
+
+    function updateLivePreview() {
+      const dur = numOrNull(document.getElementById('fDuration').value);
+      const ahi = numOrNull(document.getElementById('fAhi').value);
+      const leak = numOrNull(document.getElementById('fAvgLeak').value);
+      const box = document.getElementById('livePreview');
+
+      const badges = [];
+      if (dur !== null) {
+        const s = getDurationStatus(dur);
+        badges.push(`<span class="badge badge-${s.level}">นอน ${dur} ชม. (${s.label})</span>`);
+      }
+      if (ahi !== null) {
+        const s = getAhiStatus(ahi);
+        badges.push(`<span class="badge badge-${s.level}">AHI ${ahi} (${s.label})</span>`);
+      }
+      if (leak !== null) {
+        const s = getLeakStatus(leak);
+        badges.push(`<span class="badge badge-${s.level}">Leak ${leak} (${s.label})</span>`);
+      }
+
+      box.innerHTML = badges.length
+        ? `<span>ประเมินอัตโนมัติ:</span> ${badges.join(' ')}`
+        : `<span>ประเมินอัตโนมัติ:</span> <span class="badge badge-slate">กรอกค่าเพื่อดูสถานะ</span>`;
+    }
+
+    function openAddModal() {
+      logForm.reset();
+      document.getElementById('editLogId').value = '';
+      document.getElementById('logModalTitle').textContent = 'บันทึกข้อมูล CPAP รายวัน';
+      document.getElementById('fDate').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('fSource').value = 'Device Screen';
+      setFeelingSelection('สดชื่น');
+      updateLivePreview();
+      modalBackdrop.classList.add('open');
+    }
+
+    window.openEditModal = function(id) {
+      const log = appData.sleepLogs.find(l => l.id === id);
+      if (!log) return;
+
+      document.getElementById('editLogId').value = log.id;
+      document.getElementById('logModalTitle').textContent = `แก้ไขบันทึกวันที่ ${formatThaiDate(log.date)}`;
+      document.getElementById('fDate').value = log.date || '';
+      document.getElementById('fDuration').value = log.durationHours ?? '';
+      document.getElementById('fAhi').value = log.ahi ?? '';
+      document.getElementById('fAvgIpap').value = log.avgIpap ?? '';
+      document.getElementById('fAvgEpap').value = log.avgEpap ?? '';
+      document.getElementById('fAvgLeak').value = log.avgLeak ?? '';
+      document.getElementById('fAvgTv').value = log.avgTv ?? '';
+      document.getElementById('fAvgBr').value = log.avgBr ?? '';
+      document.getElementById('fAvgMv').value = log.avgMv ?? '';
+      document.getElementById('fCumulative').value = log.totalUsageCumulative ?? '';
+      document.getElementById('fNote').value = log.note || '';
+
+      // Source select (add dynamic option if custom)
+      const srcSelect = document.getElementById('fSource');
+      const existingOpt = Array.from(srcSelect.options).find(o => o.value === log.source);
+      if (!existingOpt && log.source) {
+        const opt = document.createElement('option');
+        opt.value = log.source;
+        opt.textContent = log.source;
+        srcSelect.appendChild(opt);
+      }
+      srcSelect.value = log.source || 'Device Screen';
+
+      // Advanced fields
+      document.getElementById('fAvgPressure').value = log.avgPressure ?? '';
+      document.getElementById('fP95Pressure').value = log.p95Pressure ?? '';
+      document.getElementById('fMaxPressure').value = log.maxPressure ?? '';
+      document.getElementById('fOsa').value = log.osa ?? '';
+      document.getElementById('fCsa').value = log.csa ?? '';
+      document.getElementById('fSnore').value = log.snoreCount ?? '';
+
+      setFeelingSelection(log.morningFeeling || 'ปกติ');
+      updateLivePreview();
+      modalBackdrop.classList.add('open');
+    };
+
+    function closeModal() {
+      modalBackdrop.classList.remove('open');
+    }
+
+    window.deleteLog = function(id) {
+      const log = appData.sleepLogs.find(l => l.id === id);
+      if (!log) return;
+      if (!confirm(`ต้องการลบบันทึกวันที่ ${formatThaiDate(log.date)} ใช่หรือไม่?`)) return;
+      appData.sleepLogs = appData.sleepLogs.filter(l => l.id !== id);
+      saveData();
+      renderAll();
+      showToast('ลบรายการบันทึกเรียบร้อยแล้ว');
+    };
+
+    window.deleteClinicalNote = function(index) {
+      if (!confirm('ต้องการลบบันทึกทางคลินิกข้อนี้ใช่หรือไม่?')) return;
+      appData.patientProfile.clinicalNotes.splice(index, 1);
+      saveData();
+      renderClinicalNotes();
+      showToast('ลบบันทึกทางคลินิกแล้ว');
+    };
+
+    logForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const editId = document.getElementById('editLogId').value;
+      const existingLog = editId ? appData.sleepLogs.find(l => l.id === editId) : null;
+      const entry = {
+        id: editId || `log-${Date.now()}`,
+        date: document.getElementById('fDate').value,
+        source: document.getElementById('fSource').value,
+        durationHours: numOrNull(document.getElementById('fDuration').value),
+        ahi: numOrNull(document.getElementById('fAhi').value),
+        osa: numOrNull(document.getElementById('fOsa').value),
+        csa: numOrNull(document.getElementById('fCsa').value),
+        avgPressure: numOrNull(document.getElementById('fAvgPressure').value),
+        p95Pressure: numOrNull(document.getElementById('fP95Pressure').value),
+        maxPressure: numOrNull(document.getElementById('fMaxPressure').value),
+        avgIpap: numOrNull(document.getElementById('fAvgIpap').value),
+        avgEpap: numOrNull(document.getElementById('fAvgEpap').value),
+        avgLeak: numOrNull(document.getElementById('fAvgLeak').value),
+        snoreCount: numOrNull(document.getElementById('fSnore').value),
+        avgTv: numOrNull(document.getElementById('fAvgTv').value),
+        avgBr: numOrNull(document.getElementById('fAvgBr').value),
+        avgMv: numOrNull(document.getElementById('fAvgMv').value),
+        totalUsageCumulative: numOrNull(document.getElementById('fCumulative').value),
+        morningFeeling: document.getElementById('fFeeling').value,
+        note: document.getElementById('fNote').value.trim(),
+        imageThumb: pendingFormImageThumb || (existingLog && existingLog.imageThumb) || null
+      };
+      pendingFormImageThumb = null;
+
+      if (editId) {
+        const idx = appData.sleepLogs.findIndex(l => l.id === editId);
+        if (idx !== -1) appData.sleepLogs[idx] = entry;
+        showToast('อัปเดตบันทึกข้อมูลเรียบร้อยแล้ว');
+      } else {
+        appData.sleepLogs.push(entry);
+        showToast('เพิ่มบันทึกข้อมูลรายวันเรียบร้อยแล้ว');
+      }
+
+      saveData();
+      closeModal();
+      renderAll();
+    });
+
+    // =========================================================================
+    // 7. Export / Import / Reset / Print / Events
+    // =========================================================================
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 3200);
+    }
+
+    document.getElementById('btnAddLog').addEventListener('click', openAddModal);
+    document.getElementById('btnAddLogSecondary').addEventListener('click', openAddModal);
+    document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+    document.getElementById('btnCancelModal').addEventListener('click', closeModal);
+
+    modalBackdrop.addEventListener('click', e => {
+      if (e.target === modalBackdrop) closeModal();
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        if (modalBackdrop.classList.contains('open')) closeModal();
+        if (scanModalBackdrop.classList.contains('open')) closeScanModal();
+        if (lightboxBackdrop.classList.contains('open')) lightboxBackdrop.classList.remove('open');
+      }
+    });
+
+    document.querySelectorAll('#feelingSelector .feeling-option').forEach(btn => {
+      btn.addEventListener('click', () => setFeelingSelection(btn.dataset.val));
+    });
+
+    ['fDuration', 'fAhi', 'fAvgLeak'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateLivePreview);
+    });
+
+    // Range filter
+    document.querySelectorAll('#rangeFilter button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#rangeFilter button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeRange = btn.dataset.range;
+        renderAll();
+      });
+    });
+
+    // Feeling filter
+    document.querySelectorAll('#feelingFilter button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#feelingFilter button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeFeeling = btn.dataset.feeling;
+        renderLogsTable(getFilteredLogsByRange());
+      });
+    });
+
+    // Search
+    document.getElementById('searchInput').addEventListener('input', e => {
+      searchQuery = e.target.value;
+      renderLogsTable(getFilteredLogsByRange());
+    });
+
+    // Add clinical note
+    document.getElementById('btnAddClinicalNote').addEventListener('click', () => {
+      const text = prompt('เพิ่มบันทึกทางคลินิก / ข้อสังเกตสำหรับพบแพทย์:');
+      if (text && text.trim()) {
+        appData.patientProfile.clinicalNotes = appData.patientProfile.clinicalNotes || [];
+        appData.patientProfile.clinicalNotes.push(text.trim());
+        saveData();
+        renderClinicalNotes();
+        showToast('เพิ่มบันทึกทางคลินิกแล้ว');
+      }
+    });
+
+    // Export JSON
+    document.getElementById('btnExport').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const today = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `cpap-tracker-${today}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('ส่งออกไฟล์ JSON สำเร็จ');
+    });
+
+    // Import JSON
+    const importInput = document.getElementById('importFileInput');
+    document.getElementById('btnImport').addEventListener('click', () => importInput.click());
+    importInput.addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed.patientProfile || !Array.isArray(parsed.sleepLogs)) {
+            alert('รูปแบบไฟล์ JSON ไม่ถูกต้อง (ต้องมี patientProfile และ sleepLogs)');
+            return;
+          }
+          if (!confirm(`นำเข้าข้อมูล ${parsed.sleepLogs.length} รายการ และแทนที่ข้อมูลปัจจุบันใช่หรือไม่?`)) return;
+          appData = parsed;
+          saveData();
+          renderAll();
+          showToast(`นำเข้าข้อมูล ${parsed.sleepLogs.length} รายการสำเร็จ`);
+        } catch (err) {
+          alert('ไม่สามารถอ่านไฟล์ JSON ได้: ' + err.message);
+        } finally {
+          importInput.value = '';
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // Reset to defaultData
+    document.getElementById('btnReset').addEventListener('click', () => {
+      if (!confirm('ต้องการรีเซ็ตข้อมูลทั้งหมดกลับเป็นค่าเริ่มต้น (Pre-loaded Data) ใช่หรือไม่?')) return;
+      appData = clone(defaultData);
+      saveData();
+      activeRange = 'all';
+      activeFeeling = 'all';
+      searchQuery = '';
+      document.getElementById('searchInput').value = '';
+      document.querySelectorAll('#rangeFilter button').forEach(b => b.classList.toggle('active', b.dataset.range === 'all'));
+      document.querySelectorAll('#feelingFilter button').forEach(b => b.classList.toggle('active', b.dataset.feeling === 'all'));
+      renderAll();
+      showToast('รีเซ็ตกลับเป็นข้อมูลตั้งต้นเรียบร้อยแล้ว');
+    });
+
+    // Print / PDF
+    document.getElementById('btnPrint').addEventListener('click', () => {
+      updatePrintHeader(getFilteredLogsByRange());
+      window.print();
+    });
+
+    window.addEventListener('beforeprint', () => {
+      Object.values(charts).forEach(c => c && c.resize());
+    });
+    window.addEventListener('afterprint', () => {
+      Object.values(charts).forEach(c => c && c.resize());
+    });
+
+    // =========================================================================
+    // 8. Image Upload, OCR / Gemini Vision & Clinical Interpretation
+    // =========================================================================
+    const GEMINI_KEY_STORAGE = 'cpap_gemini_api_key';
+    const scanModalBackdrop = document.getElementById('scanModalBackdrop');
+    const uploadDropzone = document.getElementById('uploadDropzone');
+    const scanImageInput = document.getElementById('scanImageInput');
+    const uploadPrompt = document.getElementById('uploadPrompt');
+    const uploadPreviewWrap = document.getElementById('uploadPreviewWrap');
+    const scanPreviewImg = document.getElementById('scanPreviewImg');
+    const btnRunScan = document.getElementById('btnRunScan');
+    const scanProgressWrap = document.getElementById('scanProgressWrap');
+    const scanProgressText = document.getElementById('scanProgressText');
+    const scanProgressPct = document.getElementById('scanProgressPct');
+    const scanProgressFill = document.getElementById('scanProgressFill');
+    const scanResultArea = document.getElementById('scanResultArea');
+    const btnApplyScanToForm = document.getElementById('btnApplyScanToForm');
+    const btnSaveScanDirect = document.getElementById('btnSaveScanDirect');
+
+    let scanEngine = 'local';
+    let currentScanImageDataUrl = null;
+    let currentScanThumbDataUrl = null;
+    let currentAiInterpretation = '';
+    let pendingFormImageThumb = null;
+    let tesseractLoadPromise = null;
+
+    // Load saved Gemini API key if present
+    const savedGeminiKey = localStorage.getItem(GEMINI_KEY_STORAGE) || '';
+    document.getElementById('geminiApiKeyInput').value = savedGeminiKey;
+
+    function openScanModal() {
+      scanModalBackdrop.classList.add('open');
+    }
+
+    function closeScanModal() {
+      scanModalBackdrop.classList.remove('open');
+    }
+
+    function resetScanImage() {
+      currentScanImageDataUrl = null;
+      currentScanThumbDataUrl = null;
+      currentAiInterpretation = '';
+      scanImageInput.value = '';
+      scanPreviewImg.src = '';
+      uploadPrompt.style.display = 'block';
+      uploadPreviewWrap.classList.remove('has-image');
+      btnRunScan.disabled = true;
+      scanResultArea.classList.remove('show');
+      btnApplyScanToForm.style.display = 'none';
+      btnSaveScanDirect.style.display = 'none';
+    }
+
+    function setScanProgress(pct, text) {
+      scanProgressWrap.classList.add('active');
+      scanProgressFill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+      scanProgressPct.textContent = `${Math.round(pct)}%`;
+      scanProgressText.textContent = text;
+    }
+
+    function hideScanProgress() {
+      scanProgressWrap.classList.remove('active');
+    }
+
+    function compressImageFile(file, maxDim, quality) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('ไม่สามารถอ่านไฟล์รูปภาพได้'));
+        reader.onload = ev => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('ไฟล์รูปภาพไม่ถูกต้อง'));
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              const ratio = Math.min(maxDim / width, maxDim / height);
+              width = Math.round(width * ratio);
+              height = Math.round(height * ratio);
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function preprocessImageForOcr(dataUrl) {
+      return new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = img.width;
+          canvas.height = img.height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const d = imageData.data;
+          // Grayscale + mild contrast boost to help read backlit LCD screens
+          const contrast = 1.35;
+          const factor = (259 * (contrast * 100 + 255)) / (255 * (259 - contrast * 100));
+          for (let i = 0; i < d.length; i += 4) {
+            const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            const adj = Math.min(255, Math.max(0, factor * (gray - 128) + 128));
+            d[i] = d[i + 1] = d[i + 2] = adj;
+          }
+          ctx.putImageData(imageData, 0, 0);
+          resolve(canvas.toDataURL('image/png'));
+        };
+        img.src = dataUrl;
+      });
+    }
+
+    async function handleScanFile(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        showToast('กรุณาเลือกไฟล์รูปภาพ (JPG, PNG, WEBP)');
+        return;
+      }
+      try {
+        currentScanImageDataUrl = await compressImageFile(file, 1400, 0.88);
+        currentScanThumbDataUrl = await compressImageFile(file, 480, 0.68);
+        scanPreviewImg.src = currentScanImageDataUrl;
+        uploadPrompt.style.display = 'none';
+        uploadPreviewWrap.classList.add('has-image');
+        btnRunScan.disabled = false;
+        scanResultArea.classList.remove('show');
+        btnApplyScanToForm.style.display = 'none';
+        btnSaveScanDirect.style.display = 'none';
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    function loadTesseract() {
+      if (window.Tesseract) return Promise.resolve(window.Tesseract);
+      if (tesseractLoadPromise) return tesseractLoadPromise;
+      tesseractLoadPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+        script.onload = () => resolve(window.Tesseract);
+        script.onerror = () => reject(new Error('ไม่สามารถโหลดไลบรารี OCR (Tesseract.js) ได้ กรุณาตรวจสอบอินเทอร์เน็ต'));
+        document.head.appendChild(script);
+      });
+      return tesseractLoadPromise;
+    }
+
+    function parseCpapOcrText(rawText) {
+      const clean = (rawText || '')
+        .replace(/[|]/g, '1')
+        .replace(/(\d),(\d)/g, '$1.$2');
+
+      const pick = (patterns, min = 0, max = 3000) => {
+        for (const re of patterns) {
+          const m = clean.match(re);
+          if (m && m[1] !== undefined) {
+            const val = parseFloat(m[1]);
+            if (!isNaN(val) && val >= min && val <= max) return val;
+          }
+        }
+        return null;
+      };
+
+      // Duration: support "7h 30m", "7:30", or "7.2 h"
+      let durationHours = null;
+      const hmMatch = clean.match(/(?:usage|used|duration|time|period)[^\n\d]{0,18}(\d{1,2})\s*(?:h|hr|hrs|:)\s*(\d{1,2})\s*(?:m|min)?/i);
+      if (hmMatch) {
+        const h = parseInt(hmMatch[1], 10);
+        const m = parseInt(hmMatch[2], 10);
+        if (h <= 24 && m < 60) durationHours = Number((h + m / 60).toFixed(2));
+      }
+      if (durationHours === null) {
+        durationHours = pick([
+          /(?:usage|used\s*hours?|duration|therapy\s*time|use\s*time)[^\n\d]{0,20}(\d{1,2}(?:\.\d{1,2})?)/i,
+          /(\d{1,2}\.\d{1,2})\s*(?:hrs?|hours?)/i
+        ], 0.1, 24);
+      }
+
+      const ahi = pick([
+        /(?:avg\s*)?ahi[^\n\d]{0,16}(\d{1,3}(?:\.\d{1,2})?)/i,
+        /events?\s*(?:per\s*hour|\/\s*hr?)[^\n\d]{0,16}(\d{1,3}(?:\.\d{1,2})?)/i
+      ], 0, 120);
+
+      const avgIpap = pick([
+        /(?:avg\s*)?ipap[^\n\d]{0,16}(\d{1,2}(?:\.\d{1,2})?)/i
+      ], 3, 30);
+
+      const avgEpap = pick([
+        /(?:avg\s*)?epap[^\n\d]{0,16}(\d{1,2}(?:\.\d{1,2})?)/i
+      ], 3, 25);
+
+      const avgPressure = pick([
+        /(?:avg|mean)\s*press(?:ure)?[^\n\d]{0,16}(\d{1,2}(?:\.\d{1,2})?)/i
+      ], 3, 30);
+
+      const p95Pressure = pick([
+        /(?:p95|95%)\s*press(?:ure)?[^\n\d]{0,16}(\d{1,2}(?:\.\d{1,2})?)/i
+      ], 3, 30);
+
+      const maxPressure = pick([
+        /max\s*press(?:ure)?[^\n\d]{0,16}(\d{1,2}(?:\.\d{1,2})?)/i
+      ], 3, 30);
+
+      const avgLeak = pick([
+        /(?:avg\s*)?leak[^\n\d]{0,16}(\d{1,3}(?:\.\d{1,2})?)/i
+      ], 0, 150);
+
+      const avgTv = pick([
+        /(?:avg\s*)?(?:tv|tidal\s*vol(?:ume)?)[^\n\d]{0,16}(\d{2,4})/i
+      ], 100, 2000);
+
+      const avgBr = pick([
+        /(?:avg\s*)?(?:br|resp(?:iratory)?\s*rate|rr)[^\n\d]{0,16}(\d{1,2}(?:\.\d{1,2})?)/i
+      ], 4, 50);
+
+      const avgMv = pick([
+        /(?:avg\s*)?(?:mv|minute\s*vent(?:ilation)?)[^\n\d]{0,16}(\d{1,2}(?:\.\d{1,2})?)/i
+      ], 1, 30);
+
+      const totalUsageCumulative = pick([
+        /(?:total\s*usage|total\s*hours?|cumulative)[^\n\d]{0,18}(\d{1,5}(?:\.\d{1,2})?)/i
+      ], 0, 50000);
+
+      const snoreCount = pick([
+        /snore[^\n\d]{0,16}(\d{1,4})/i
+      ], 0, 5000);
+
+      const osa = pick([/\bosa\b[^\n\d]{0,12}(\d{1,4})/i], 0, 1000);
+      const csa = pick([/\bcsa\b[^\n\d]{0,12}(\d{1,4})/i], 0, 1000);
+
+      // Date detection
+      let date = new Date().toISOString().slice(0, 10);
+      const isoMatch = clean.match(/(20\d{2})[-\/](\d{1,2})[-\/](\d{1,2})/);
+      if (isoMatch) {
+        date = `${isoMatch[1]}-${isoMatch[2].padStart(2, '0')}-${isoMatch[3].padStart(2, '0')}`;
+      } else {
+        const dmyMatch = clean.match(/(\d{1,2})[-\/](\d{1,2})[-\/](20\d{2})/);
+        if (dmyMatch) {
+          date = `${dmyMatch[3]}-${dmyMatch[2].padStart(2, '0')}-${dmyMatch[1].padStart(2, '0')}`;
+        }
+      }
+
+      return {
+        date,
+        source: (avgPressure !== null || p95Pressure !== null) ? 'SD Card Report' : 'Device Screen',
+        durationHours,
+        ahi,
+        avgIpap,
+        avgEpap,
+        avgPressure,
+        p95Pressure,
+        maxPressure,
+        avgLeak,
+        avgTv,
+        avgBr,
+        avgMv,
+        totalUsageCumulative,
+        osa,
+        csa,
+        snoreCount
+      };
+    }
+
+    async function analyzeWithLocalOcr(dataUrl) {
+      setScanProgress(12, 'กำลังโหลดระบบอ่านข้อความในเครื่อง (Tesseract OCR)...');
+      const Tesseract = await loadTesseract();
+      setScanProgress(25, 'กำลังปรับความคมชัดของภาพหน้าจอ...');
+      const processedUrl = await preprocessImageForOcr(dataUrl);
+
+      const result = await Tesseract.recognize(processedUrl, 'eng', {
+        logger: m => {
+          if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+            setScanProgress(30 + m.progress * 65, 'กำลังอ่านตัวเลขและข้อความจากภาพ...');
+          }
+        }
+      });
+
+      const rawText = (result && result.data && result.data.text) ? result.data.text : '';
+      const parsed = parseCpapOcrText(rawText);
+      return { parsed, rawText, aiInterpretation: '' };
+    }
+
+    async function analyzeWithGeminiVision(dataUrl, apiKey) {
+      setScanProgress(20, 'กำลังส่งภาพให้ Gemini AI Vision วิเคราะห์...');
+      const base64Data = dataUrl.split(',')[1];
+      const prompt = `คุณคือผู้เชี่ยวชาญด้านเวชศาสตร์การนอนหลับ (CPAP Therapy) กรุณาอ่านตัวเลขทั้งหมดจากภาพหน้าจอเครื่อง CPAP (เช่น Ventmed DF-20A) หรือรายงาน SD Card นี้ และส่งคำตอบกลับเป็น JSON เท่านั้น (ห้ามใส่ markdown code block) ตามโครงสร้างนี้:
+{
+  "date": "YYYY-MM-DD หรือ null หากไม่ปรากฏวันที่ในภาพ",
+  "source": "Device Screen หรือ SD Card Report",
+  "durationHours": number หรือ null (แปลงเป็นชั่วโมงทศนิยม เช่น 7 ชม. 30 นาที = 7.5),
+  "ahi": number หรือ null (ค่า AHI หรือ Events/Hr),
+  "avgIpap": number หรือ null,
+  "avgEpap": number หรือ null,
+  "avgPressure": number หรือ null,
+  "p95Pressure": number หรือ null,
+  "maxPressure": number หรือ null,
+  "avgLeak": number หรือ null (หน่วย L/min),
+  "avgTv": number หรือ null (หน่วย mL),
+  "avgBr": number หรือ null (หน่วย bpm),
+  "avgMv": number หรือ null (หน่วย L/min),
+  "totalUsageCumulative": number หรือ null,
+  "osa": number หรือ null,
+  "csa": number หรือ null,
+  "snoreCount": number หรือ null,
+  "aiInterpretation": "สรุปแปลผลภาษาไทยแบบเข้าใจง่าย กระชับ 3-4 ประโยค ประเมิน AHI (ปกติ <5), ชั่วโมงนอน (เกณฑ์ ≥4 ชม. และสดชื่น ≥7 ชม.), Leak (ปกติ ≤24 L/min), แรงดันลม และคำแนะนำเบื้องต้น"
+}`;
+
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: 'image/jpeg', data: base64Data } }
+            ]
+          }],
+          generationConfig: {
+            temperature: 0.1,
+            responseMimeType: 'application/json'
+          }
+        })
+      });
+
+      setScanProgress(80, 'กำลังประมวลผลคำตอบจาก AI...');
+      if (!res.ok) {
+        const errBody = await res.text();
+        throw new Error(`Gemini API ผิดพลาด (${res.status}): ตรวจสอบ API Key หรือสิทธิ์การใช้งาน\n${errBody.slice(0, 180)}`);
+      }
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const jsonStr = text.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+      const parsed = JSON.parse(jsonStr);
+      if (!parsed.date) parsed.date = new Date().toISOString().slice(0, 10);
+      return {
+        parsed,
+        rawText: JSON.stringify(parsed, null, 2),
+        aiInterpretation: parsed.aiInterpretation || ''
+      };
+    }
+
+    function readScanFormValues() {
+      return {
+        date: document.getElementById('sDate').value || new Date().toISOString().slice(0, 10),
+        durationHours: numOrNull(document.getElementById('sDuration').value),
+        ahi: numOrNull(document.getElementById('sAhi').value),
+        avgIpap: numOrNull(document.getElementById('sAvgIpap').value),
+        avgEpap: numOrNull(document.getElementById('sAvgEpap').value),
+        avgLeak: numOrNull(document.getElementById('sAvgLeak').value),
+        avgTv: numOrNull(document.getElementById('sAvgTv').value),
+        avgBr: numOrNull(document.getElementById('sAvgBr').value),
+        avgMv: numOrNull(document.getElementById('sAvgMv').value),
+        avgPressure: numOrNull(document.getElementById('sAvgPressure').value),
+        maxPressure: numOrNull(document.getElementById('sMaxPressure').value),
+        totalUsageCumulative: numOrNull(document.getElementById('sCumulative').value),
+        morningFeeling: document.getElementById('sFeeling').value,
+        note: document.getElementById('sNote').value.trim()
+      };
+    }
+
+    function renderScanInterpretation() {
+      const m = readScanFormValues();
+      const bullets = [];
+      let severity = 'green'; // green | amber | red
+      const elevate = lvl => {
+        if (lvl === 'red') severity = 'red';
+        else if (lvl === 'amber' && severity !== 'red') severity = 'amber';
+      };
+
+      // AHI
+      if (m.ahi !== null) {
+        const st = getAhiStatus(m.ahi);
+        elevate(st.level);
+        if (m.ahi < 5.0) {
+          bullets.push(`<li><span>✅</span><div><strong>AHI ${m.ahi.toFixed(2)} ครั้ง/ชม. (${st.label}):</strong> คุมภาวะหยุดหายใจขณะหลับได้ดีเยี่ยม ต่ำกว่าเกณฑ์ปกติ 5.0</div></li>`);
+        } else if (m.ahi <= 15.0) {
+          bullets.push(`<li><span>⚠️</span><div><strong>AHI ${m.ahi.toFixed(2)} ครั้ง/ชม. (${st.label}):</strong> สูงกว่าเกณฑ์ปกติเล็กน้อย ควรสังเกตท่านอน การรั่วหน้ากาก หรืออาการคัดจมูก</div></li>`);
+        } else {
+          bullets.push(`<li><span>🚨</span><div><strong>AHI ${m.ahi.toFixed(2)} ครั้ง/ชม. (${st.label}):</strong> ค่อนข้างสูง ควรนำข้อมูล SD Card ปรึกษาแพทย์เพื่อประเมินแรงดันลม</div></li>`);
+        }
+      }
+
+      // Duration
+      if (m.durationHours !== null) {
+        const st = getDurationStatus(m.durationHours);
+        elevate(st.level);
+        if (m.durationHours >= 7.0) {
+          bullets.push(`<li><span>🌙</span><div><strong>ระยะเวลาใช้งาน ${m.durationHours.toFixed(2)} ชม. (${formatHoursToHm(m.durationHours)}):</strong> นอนเต็มรอบเพียงพอ (≥ 7 ชม.) ช่วยให้หลับลึกและตื่นมาสดชื่น</div></li>`);
+        } else if (m.durationHours >= 4.0) {
+          bullets.push(`<li><span>⏱️</span><div><strong>ระยะเวลาใช้งาน ${m.durationHours.toFixed(2)} ชม. (${formatHoursToHm(m.durationHours)}):</strong> ผ่านเกณฑ์การรักษาขั้นต่ำ 4 ชม. แต่อาจยังรู้สึกง่วงค้างได้ แนะนำเพิ่มเป็น ≥ 7 ชม.</div></li>`);
+        } else {
+          bullets.push(`<li><span>🔴</span><div><strong>ระยะเวลาใช้งาน ${m.durationHours.toFixed(2)} ชม. (${formatHoursToHm(m.durationHours)}):</strong> ต่ำกว่าเกณฑ์การรักษา 4 ชม. ควรตรวจสอบความสบายของหน้ากากหรือเวลาเข้านอน</div></li>`);
+        }
+      }
+
+      // Leak
+      if (m.avgLeak !== null) {
+        const st = getLeakStatus(m.avgLeak);
+        elevate(st.level);
+        if (m.avgLeak <= 24.0) {
+          bullets.push(`<li><span>😷</span><div><strong>การรั่วของหน้ากาก ${m.avgLeak.toFixed(1)} L/min (${st.label}):</strong> อยู่ในเกณฑ์ดี (≤ 24.0 L/min) หน้ากากกระชับไม่รั่ว</div></li>`);
+        } else {
+          bullets.push(`<li><span>💨</span><div><strong>การรั่วของหน้ากาก ${m.avgLeak.toFixed(1)} L/min (${st.label}):</strong> เกินเกณฑ์ 24.0 L/min แนะนำปรับสายรัดหรือเช็กซิลิโคนหน้ากาก</div></li>`);
+        }
+      }
+
+      // Pressure (IPAP/EPAP or Max)
+      if (m.avgIpap !== null && m.avgEpap !== null) {
+        const gap = (m.avgIpap - m.avgEpap).toFixed(1);
+        bullets.push(`<li><span>🌬️</span><div><strong>แรงดันลม IPAP ${m.avgIpap} / EPAP ${m.avgEpap} cmH₂O:</strong> ช่วงผ่อนลมหายใจออก (Pressure Support/EPR) ต่างกัน ${gap} cmH₂O อยู่ในช่วงการทำงานปกติของเครื่อง</div></li>`);
+      } else if (m.avgPressure !== null) {
+        const maxSetting = appData.patientProfile.device.maxPressure || 15.0;
+        const hitCeiling = m.maxPressure !== null && m.maxPressure >= maxSetting;
+        if (hitCeiling) elevate('amber');
+        bullets.push(`<li><span>🌬️</span><div><strong>แรงดันลมเฉลี่ย ${m.avgPressure} cmH₂O${m.maxPressure !== null ? ` (สูงสุด ${m.maxPressure})` : ''}:</strong> ${hitCeiling ? `แรงดันขึ้นแตะเพดานเครื่อง ${maxSetting} cmH₂O ควรจดบันทึกไว้ปรึกษาแพทย์` : 'แรงดันอยู่ในช่วงที่ตั้งค่าไว้ปกติ'}</div></li>`);
+      }
+
+      // Ventilation (TV / BR / MV)
+      if (m.avgTv !== null || m.avgBr !== null || m.avgMv !== null) {
+        const parts = [];
+        if (m.avgTv !== null) parts.push(`TV ${m.avgTv} mL`);
+        if (m.avgBr !== null) parts.push(`BR ${m.avgBr} bpm`);
+        if (m.avgMv !== null) parts.push(`MV ${m.avgMv} L/min`);
+        const tvOk = m.avgTv === null || (m.avgTv >= 350 && m.avgTv <= 800);
+        const brOk = m.avgBr === null || (m.avgBr >= 10 && m.avgBr <= 22);
+        bullets.push(`<li><span>🫁</span><div><strong>การหายใจ (${parts.join(' · ')}):</strong> ${tvOk && brOk ? 'ปริมาตรอากาศและอัตราการหายใจอยู่ในเกณฑ์ปกติขณะหลับ' : 'มีบางค่าอยู่นอกช่วงทั่วไป แนะนำตรวจสอบตัวเลขที่อ่านได้อีกครั้ง'}</div></li>`);
+      }
+
+      if (!bullets.length) {
+        bullets.push(`<li><span>ℹ️</span><div>ยังไม่พบตัวเลขจากภาพอัตโนมัติ คุณสามารถพิมพ์กรอกตัวเลขในช่องด้านล่างเพื่อรับคำแปลผลทันที หรือสลับไปใช้โหมด <strong>Gemini AI Vision</strong> เพื่อความแม่นยำสูงขึ้น</div></li>`);
+      }
+
+      const overallBadge = severity === 'green'
+        ? '<span class="badge badge-green">ภาพรวม: ควบคุมการรักษาได้ดี</span>'
+        : severity === 'amber'
+          ? '<span class="badge badge-amber">ภาพรวม: ผ่านเกณฑ์ มีจุดควรปรับปรุง</span>'
+          : '<span class="badge badge-red">ภาพรวม: ควรติดตามใกล้ชิด / ปรึกษาแพทย์</span>';
+
+      document.getElementById('scanInterpretCard').innerHTML = `
+        <div class="interpret-header">
+          <div style="font-weight:700; font-size:0.96rem; color:var(--accent-sky);">🩺 ผลการแปลและประเมินเบื้องต้น</div>
+          ${overallBadge}
+        </div>
+        ${currentAiInterpretation ? `<div class="interpret-ai-box"><strong>✨ สรุปจาก Gemini AI:</strong>\n${escapeHtml(currentAiInterpretation)}</div>` : ''}
+        <ul class="interpret-bullets">${bullets.join('')}</ul>
+      `;
+    }
+
+    function populateScanFields(parsed, rawText, aiInterpretation) {
+      currentAiInterpretation = aiInterpretation || '';
+      document.getElementById('sDate').value = parsed.date || new Date().toISOString().slice(0, 10);
+      document.getElementById('sDuration').value = parsed.durationHours ?? '';
+      document.getElementById('sAhi').value = parsed.ahi ?? '';
+      document.getElementById('sAvgIpap').value = parsed.avgIpap ?? '';
+      document.getElementById('sAvgEpap').value = parsed.avgEpap ?? '';
+      document.getElementById('sAvgLeak').value = parsed.avgLeak ?? '';
+      document.getElementById('sAvgTv').value = parsed.avgTv ?? '';
+      document.getElementById('sAvgBr').value = parsed.avgBr ?? '';
+      document.getElementById('sAvgMv').value = parsed.avgMv ?? '';
+      document.getElementById('sAvgPressure').value = parsed.avgPressure ?? '';
+      document.getElementById('sMaxPressure').value = parsed.maxPressure ?? '';
+      document.getElementById('sCumulative').value = parsed.totalUsageCumulative ?? '';
+
+      // Suggest feeling based on duration
+      const suggestedFeeling = parsed.durationHours !== null
+        ? (parsed.durationHours >= 7.0 ? 'สดชื่น' : parsed.durationHours >= 5.5 ? 'ปกติ' : 'ยังง่วงค้าง')
+        : 'ปกติ';
+      document.getElementById('sFeeling').value = suggestedFeeling;
+
+      // Auto-build concise note
+      const noteParts = [];
+      if (parsed.totalUsageCumulative !== null) noteParts.push(`ชั่วโมงสะสม ${parsed.totalUsageCumulative} ชม.`);
+      if (parsed.ahi !== null && parsed.ahi < 5.0) noteParts.push('คุมการหายใจได้ดี');
+      if (parsed.durationHours !== null && parsed.durationHours < 5.5) noteParts.push(`ชั่วโมงนอนสั้น (${parsed.durationHours} ชม.)`);
+      if (parsed.avgLeak !== null && parsed.avgLeak <= 24.0) noteParts.push('หน้ากากกระชับปกติ');
+      document.getElementById('sNote').value = noteParts.length ? `สแกนจากภาพ: ${noteParts.join(', ')}` : 'บันทึกจากการสแกนรูปภาพ';
+
+      document.getElementById('scanRawOutput').textContent = rawText || '(ไม่มีข้อความที่อ่านได้)';
+      renderScanInterpretation();
+
+      scanResultArea.classList.add('show');
+      btnApplyScanToForm.style.display = 'inline-flex';
+      btnSaveScanDirect.style.display = 'inline-flex';
+    }
+
+    // Lightbox viewer
+    const lightboxBackdrop = document.getElementById('lightboxBackdrop');
+    window.openLightbox = function(id) {
+      const log = appData.sleepLogs.find(l => l.id === id);
+      if (!log || !log.imageThumb) return;
+      document.getElementById('lightboxTitle').textContent = `รูปภาพบันทึกวันที่ ${formatThaiDate(log.date)}`;
+      document.getElementById('lightboxImg').src = log.imageThumb;
+      document.getElementById('lightboxCaption').textContent =
+        `นอน ${log.durationHours ?? '-'} ชม. · AHI ${log.ahi ?? '-'} · Leak ${log.avgLeak ?? '-'} L/min` +
+        (log.note ? ` — ${log.note}` : '');
+      lightboxBackdrop.classList.add('open');
+    };
+    document.getElementById('btnCloseLightbox').addEventListener('click', () => lightboxBackdrop.classList.remove('open'));
+    lightboxBackdrop.addEventListener('click', e => {
+      if (e.target === lightboxBackdrop) lightboxBackdrop.classList.remove('open');
+    });
+
+    // Scan Modal Event Listeners
+    document.getElementById('btnOpenScan').addEventListener('click', openScanModal);
+    document.getElementById('btnSwitchToScan').addEventListener('click', () => {
+      closeModal();
+      openScanModal();
+    });
+    document.getElementById('btnCloseScanModal').addEventListener('click', closeScanModal);
+    document.getElementById('btnCancelScanModal').addEventListener('click', closeScanModal);
+    scanModalBackdrop.addEventListener('click', e => {
+      if (e.target === scanModalBackdrop) closeScanModal();
+    });
+
+    uploadDropzone.addEventListener('click', e => {
+      if (e.target.closest('button')) return;
+      scanImageInput.click();
+    });
+    document.getElementById('btnChangeImage').addEventListener('click', () => scanImageInput.click());
+    document.getElementById('btnClearImage').addEventListener('click', resetScanImage);
+
+    scanImageInput.addEventListener('change', e => {
+      if (e.target.files && e.target.files[0]) handleScanFile(e.target.files[0]);
+    });
+
+    uploadDropzone.addEventListener('dragover', e => {
+      e.preventDefault();
+      uploadDropzone.classList.add('dragover');
+    });
+    uploadDropzone.addEventListener('dragleave', () => uploadDropzone.classList.remove('dragover'));
+    uploadDropzone.addEventListener('drop', e => {
+      e.preventDefault();
+      uploadDropzone.classList.remove('dragover');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) handleScanFile(e.dataTransfer.files[0]);
+    });
+
+    // Support Ctrl+V paste image when Scan Modal is open
+    document.addEventListener('paste', e => {
+      if (!scanModalBackdrop.classList.contains('open')) return;
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type && item.type.startsWith('image/')) {
+          handleScanFile(item.getAsFile());
+          showToast('วางรูปภาพจากคลิปบอร์ดแล้ว');
+          break;
+        }
+      }
+    });
+
+    // Engine toggle
+    document.querySelectorAll('#scanEngineToggle button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#scanEngineToggle button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        scanEngine = btn.dataset.engine;
+        document.getElementById('geminiKeyBox').classList.toggle('show', scanEngine === 'gemini');
+      });
+    });
+
+    document.getElementById('btnSaveGeminiKey').addEventListener('click', () => {
+      const k = document.getElementById('geminiApiKeyInput').value.trim();
+      localStorage.setItem(GEMINI_KEY_STORAGE, k);
+      showToast(k ? 'บันทึก Gemini API Key ในเครื่องแล้ว' : 'ลบ Gemini API Key แล้ว');
+    });
+
+    // Live re-interpret when user tweaks any extracted number
+    ['sDuration', 'sAhi', 'sAvgIpap', 'sAvgEpap', 'sAvgLeak', 'sAvgTv', 'sAvgBr', 'sAvgMv', 'sAvgPressure', 'sMaxPressure'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderScanInterpretation);
+    });
+
+    // Run Scan
+    btnRunScan.addEventListener('click', async () => {
+      if (!currentScanImageDataUrl) return;
+      btnRunScan.disabled = true;
+      try {
+        let res;
+        if (scanEngine === 'gemini') {
+          const apiKey = document.getElementById('geminiApiKeyInput').value.trim();
+          if (!apiKey) {
+            alert('กรุณากรอก Gemini API Key ก่อนใช้งานโหมด AI Vision (หรือสลับไปใช้โหมด OCR ในเครื่องฟรี)');
+            btnRunScan.disabled = false;
+            return;
+          }
+          localStorage.setItem(GEMINI_KEY_STORAGE, apiKey);
+          res = await analyzeWithGeminiVision(currentScanImageDataUrl, apiKey);
+        } else {
+          res = await analyzeWithLocalOcr(currentScanImageDataUrl);
+        }
+        setScanProgress(100, 'วิเคราะห์และแปลผลเสร็จสมบูรณ์');
+        populateScanFields(res.parsed, res.rawText, res.aiInterpretation);
+        setTimeout(hideScanProgress, 600);
+        showToast('อ่านค่าและแปลผลจากรูปภาพสำเร็จ');
+      } catch (err) {
+        hideScanProgress();
+        alert('เกิดข้อผิดพลาดระหว่างวิเคราะห์ภาพ:\n' + err.message);
+      } finally {
+        btnRunScan.disabled = false;
+      }
+    });
+
+    // Apply extracted values to Daily Log Form
+    btnApplyScanToForm.addEventListener('click', () => {
+      const m = readScanFormValues();
+      const attach = document.getElementById('sAttachImage').checked;
+      pendingFormImageThumb = attach ? currentScanThumbDataUrl : null;
+
+      closeScanModal();
+      openAddModal();
+      document.getElementById('fDate').value = m.date;
+      document.getElementById('fDuration').value = m.durationHours ?? '';
+      document.getElementById('fAhi').value = m.ahi ?? '';
+      document.getElementById('fAvgIpap').value = m.avgIpap ?? '';
+      document.getElementById('fAvgEpap').value = m.avgEpap ?? '';
+      document.getElementById('fAvgLeak').value = m.avgLeak ?? '';
+      document.getElementById('fAvgTv').value = m.avgTv ?? '';
+      document.getElementById('fAvgBr').value = m.avgBr ?? '';
+      document.getElementById('fAvgMv').value = m.avgMv ?? '';
+      document.getElementById('fAvgPressure').value = m.avgPressure ?? '';
+      document.getElementById('fMaxPressure').value = m.maxPressure ?? '';
+      document.getElementById('fCumulative').value = m.totalUsageCumulative ?? '';
+      document.getElementById('fNote').value = m.note || '';
+      setFeelingSelection(m.morningFeeling || 'ปกติ');
+      updateLivePreview();
+      showToast('นำค่าจากภาพเข้าฟอร์มบันทึกแล้ว');
+    });
+
+    // Save directly to Sleep Logs
+    btnSaveScanDirect.addEventListener('click', () => {
+      const m = readScanFormValues();
+      if (m.durationHours === null || m.ahi === null) {
+        alert('กรุณากรอกอย่างน้อย "ชั่วโมงนอน" และ "AHI" ก่อนบันทึกลงประวัติ');
+        return;
+      }
+      const attach = document.getElementById('sAttachImage').checked;
+      const entry = {
+        id: `scan-${Date.now()}`,
+        date: m.date,
+        source: m.avgPressure !== null ? 'SD Card Report (Scan)' : 'Device Screen (Scan)',
+        durationHours: m.durationHours,
+        ahi: m.ahi,
+        osa: null,
+        csa: null,
+        avgPressure: m.avgPressure,
+        p95Pressure: null,
+        maxPressure: m.maxPressure,
+        avgIpap: m.avgIpap,
+        avgEpap: m.avgEpap,
+        avgLeak: m.avgLeak,
+        snoreCount: null,
+        avgTv: m.avgTv,
+        avgBr: m.avgBr,
+        avgMv: m.avgMv,
+        totalUsageCumulative: m.totalUsageCumulative,
+        morningFeeling: m.morningFeeling || 'ปกติ',
+        note: m.note,
+        imageThumb: attach ? currentScanThumbDataUrl : null
+      };
+      appData.sleepLogs.push(entry);
+      saveData();
+      closeScanModal();
+      resetScanImage();
+      renderAll();
+      showToast('บันทึกผลจากการสแกนรูปภาพเรียบร้อยแล้ว');
+    });
+
+    // =========================================================================
+    // 9. Daily Routine Day/Night Theme Switch & Collapsible Sections ("ย่อข้อมูล")
+    // =========================================================================
+    const THEME_STORAGE_KEY = 'cpap-tracker-theme';
+    const COLLAPSE_STORAGE_KEY = 'cpap_collapse_state_v1';
+    const COMPACT_TABLE_KEY = 'cpap_compact_table_v1';
+
+    const themeToggleInput = document.getElementById('themeToggleInput');
+    function applyTheme(mode) {
+      const isDark = mode === 'dark';
+      document.body.classList.toggle('dark-mode', isDark);
+      if (themeToggleInput) themeToggleInput.checked = isDark;
+      localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
+      renderCharts(getFilteredLogsByRange());
+    }
+
+    const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'light';
+    document.body.classList.toggle('dark-mode', savedTheme === 'dark');
+    if (themeToggleInput) {
+      themeToggleInput.checked = savedTheme === 'dark';
+      themeToggleInput.addEventListener('change', e => {
+        applyTheme(e.target.checked ? 'dark' : 'light');
+      });
+    }
+
+    // Collapsible sections
+    let collapseState = {};
+    try {
+      collapseState = JSON.parse(localStorage.getItem(COLLAPSE_STORAGE_KEY) || '{}') || {};
+    } catch { collapseState = {}; }
+
+    const collapsibleSections = Array.from(document.querySelectorAll('.collapsible-section'));
+    const btnToggleCollapseAll = document.getElementById('btnToggleCollapseAll');
+
+    function syncCollapseUI() {
+      let allCollapsed = collapsibleSections.length > 0;
+      collapsibleSections.forEach(sec => {
+        const key = sec.dataset.section;
+        const collapsed = Boolean(collapseState[key]);
+        sec.classList.toggle('is-collapsed', collapsed);
+        const label = sec.querySelector('.collapse-btn-label');
+        if (label) label.textContent = collapsed ? 'ขยาย' : 'ย่อ';
+        if (!collapsed) allCollapsed = false;
+      });
+      if (btnToggleCollapseAll) {
+        btnToggleCollapseAll.textContent = allCollapsed ? '⊞ ขยายทั้งหมด' : '⊟ ย่อทั้งหมด';
+      }
+    }
+
+    function saveCollapseState() {
+      localStorage.setItem(COLLAPSE_STORAGE_KEY, JSON.stringify(collapseState));
+    }
+
+    document.querySelectorAll('.collapse-bar[data-toggle-section]').forEach(bar => {
+      bar.addEventListener('click', e => {
+        // Ignore clicks on action buttons inside header other than collapse-toggle-btn
+        const clickedBtn = e.target.closest('button');
+        if (clickedBtn && !clickedBtn.classList.contains('collapse-toggle-btn')) return;
+        const key = bar.dataset.toggleSection;
+        collapseState[key] = !collapseState[key];
+        saveCollapseState();
+        syncCollapseUI();
+        // Resize charts when charts section is expanded
+        if (key === 'charts' && !collapseState[key]) {
+          setTimeout(() => Object.values(charts).forEach(c => c && c.resize()), 60);
+        }
+      });
+    });
+
+    if (btnToggleCollapseAll) {
+      btnToggleCollapseAll.addEventListener('click', () => {
+        const currentlyAllCollapsed = collapsibleSections.every(sec => Boolean(collapseState[sec.dataset.section]));
+        const nextVal = !currentlyAllCollapsed;
+        collapsibleSections.forEach(sec => {
+          collapseState[sec.dataset.section] = nextVal;
+        });
+        saveCollapseState();
+        syncCollapseUI();
+        if (!nextVal) {
+          setTimeout(() => Object.values(charts).forEach(c => c && c.resize()), 60);
+        }
+      });
+    }
+
+    // Compact Table Mode
+    const btnCompactTable = document.getElementById('btnCompactTable');
+    const logsTableWrap = document.getElementById('logsTableWrap');
+    let isCompactTable = localStorage.getItem(COMPACT_TABLE_KEY) === '1';
+
+    function syncCompactTableUI() {
+      if (logsTableWrap) logsTableWrap.classList.toggle('table-compact', isCompactTable);
+      if (btnCompactTable) {
+        btnCompactTable.textContent = isCompactTable ? '▤ แสดงคอลัมน์ครบ' : '☰ มุมมองกะทัดรัด';
+        btnCompactTable.classList.toggle('btn-primary', isCompactTable);
+      }
+    }
+
+    if (btnCompactTable) {
+      btnCompactTable.addEventListener('click', () => {
+        isCompactTable = !isCompactTable;
+        localStorage.setItem(COMPACT_TABLE_KEY, isCompactTable ? '1' : '0');
+        syncCompactTableUI();
+      });
+    }
+
+    syncCollapseUI();
+    syncCompactTableUI();
+
+    // =========================================================================
+    // 10. Mobile Navigation Dock, Auto-Collapse Profile & Tools Drawer
+    // =========================================================================
+    const mobileToolsDrawer = document.getElementById('mobileToolsDrawer');
+    const btnMobileMenu = document.getElementById('btnMobileMenu');
+
+    if (btnMobileMenu && mobileToolsDrawer) {
+      btnMobileMenu.addEventListener('click', () => {
+        const isOpen = mobileToolsDrawer.classList.toggle('open');
+        btnMobileMenu.textContent = isOpen ? '✕ ปิด' : '⋯ เมนู';
+      });
+    }
+
+    // Wire mobile quick actions & drawer buttons to desktop actions
+    document.getElementById('mBtnScan')?.addEventListener('click', openScanModal);
+    document.getElementById('mBtnAddLog')?.addEventListener('click', openAddModal);
+    document.getElementById('mBtnPrint')?.addEventListener('click', () => {
+      mobileToolsDrawer.classList.remove('open');
+      btnMobileMenu.textContent = '⋯ เมนู';
+      document.getElementById('btnPrint').click();
+    });
+    document.getElementById('mBtnCollapseAll')?.addEventListener('click', () => {
+      document.getElementById('btnToggleCollapseAll').click();
+      mobileToolsDrawer.classList.remove('open');
+      btnMobileMenu.textContent = '⋯ เมนู';
+    });
+    document.getElementById('mBtnExport')?.addEventListener('click', () => {
+      document.getElementById('btnExport').click();
+      mobileToolsDrawer.classList.remove('open');
+      btnMobileMenu.textContent = '⋯ เมนู';
+    });
+    document.getElementById('mBtnImport')?.addEventListener('click', () => {
+      document.getElementById('btnImport').click();
+      mobileToolsDrawer.classList.remove('open');
+      btnMobileMenu.textContent = '⋯ เมนู';
+    });
+    document.getElementById('mBtnReset')?.addEventListener('click', () => {
+      document.getElementById('btnReset').click();
+      mobileToolsDrawer.classList.remove('open');
+      btnMobileMenu.textContent = '⋯ เมนู';
+    });
+
+    // Mobile Bottom Tab Switching
+    function setMobileTab(tab) {
+      if (tab === 'scan') {
+        openScanModal();
+        return;
+      }
+      document.body.setAttribute('data-mobile-tab', tab);
+      document.querySelectorAll('#mobileBottomDock .dock-btn[data-tab]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (tab === 'charts') {
+        setTimeout(() => Object.values(charts).forEach(c => c && c.resize()), 80);
+      }
+    }
+
+    document.querySelectorAll('#mobileBottomDock .dock-btn').forEach(btn => {
+      btn.addEventListener('click', () => setMobileTab(btn.dataset.tab));
+    });
+
+    // Default mobile tab & auto-collapse Profile on small screens if user hasn't set a preference yet
+    document.body.setAttribute('data-mobile-tab', 'overview');
+    if (window.innerWidth <= 768 && collapseState.profile === undefined) {
+      collapseState.profile = true;
+      syncCollapseUI();
+    }
+
+    // Initial render
+    renderAll();
+  </script>
+</body>
+</html>
