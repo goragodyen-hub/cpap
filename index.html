@@ -2527,6 +2527,73 @@
         grid-template-columns: 1fr !important;
       }
     }
+
+    /* Respiratory Summary & Usage Doughnut Grid */
+    .resp-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .resp-mini-tile {
+      background: #ffffff;
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 10px 12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    body.dark-mode .resp-mini-tile {
+      background: var(--oatmeal-soft);
+    }
+
+    .resp-mini-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .resp-mini-val {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-top: 2px;
+    }
+
+    .pie-card-body {
+      display: grid;
+      grid-template-columns: 190px minmax(0, 1fr);
+      gap: 16px;
+      align-items: center;
+    }
+
+    .pie-legend-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.82rem;
+    }
+
+    .pie-legend-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 11px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1px solid var(--border-subtle);
+    }
+
+    body.dark-mode .pie-legend-row {
+      background: var(--oatmeal-soft);
+    }
+
+    @media (max-width: 600px) {
+      .pie-card-body {
+        grid-template-columns: 1fr;
+      }
+    }
   </style>
 </head>
 <body>
@@ -2706,12 +2773,13 @@
               <div>
                 <div class="card-title">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-                  บันทึกทางคลินิก (Clinical Notes)
+                  บันทึกทางคลินิก & ค่าการหายใจพื้นฐาน
                 </div>
-                <div class="card-subtitle">ข้อสังเกตสำคัญสำหรับติดตามอาการกับแพทย์</div>
+                <div class="card-subtitle">ข้อสังเกตจากรายงาน SD Card และค่าการหายใจเฉลี่ย</div>
               </div>
               <button class="btn btn-sm no-print" id="btnAddClinicalNote">+ เพิ่มโน้ต</button>
             </div>
+            <div id="respiratorySummaryBox" style="margin-bottom:14px;"></div>
             <ul class="clinical-notes-list" id="clinicalNotesList"></ul>
           </div>
         </div>
@@ -2722,8 +2790,8 @@
     <section class="section-gap collapsible-section" data-section="charts" id="secCharts">
       <div class="collapse-bar section-shell-bar no-print" data-toggle-section="charts">
         <div class="collapse-bar-left">
-          <span class="collapse-title">📈 กราฟแนวโน้มผลการรักษา (4 กราฟ)</span>
-          <span class="collapse-summary-inline">ชั่วโมงนอน · AHI · แรงดันลม · การรั่วหน้ากาก</span>
+          <span class="collapse-title">📈 กราฟแนวโน้มผลการรักษา (5 กราฟ)</span>
+          <span class="collapse-summary-inline">ชั่วโมงนอน · AHI · แรงดันลม · การรั่วหน้ากาก · สัดส่วนชั่วโมงนอน</span>
         </div>
         <button type="button" class="collapse-toggle-btn">
           <span class="collapse-btn-label">ย่อ</span>
@@ -2757,10 +2825,10 @@
                 <div class="card-title">ดัชนี AHI (Events / Hour)</div>
                 <div class="card-subtitle">เพดานปกติ &lt; 5.0 ครั้ง/ชม.</div>
               </div>
-              <div class="legend-inline">
-                <span class="legend-item"><span class="legend-swatch" style="background:#3d7d96"></span>AHI</span>
-                <span class="legend-item"><span class="legend-swatch" style="background:#d96255"></span>เพดาน 5.0</span>
-              </div>
+              <label class="no-print" style="display:inline-flex; align-items:center; gap:6px; font-size:0.76rem; color:var(--text-secondary); cursor:pointer;">
+                <input type="checkbox" id="hideAhiOutlier" style="width:14px; height:14px; accent-color:var(--slate-chip);" />
+                <span>ซ่อน Outlier (&gt;15)</span>
+              </label>
             </div>
             <div class="chart-box">
               <canvas id="ahiChart"></canvas>
@@ -2796,6 +2864,22 @@
               <canvas id="leakChart"></canvas>
             </div>
           </div>
+
+          <!-- Usage Distribution Doughnut Chart -->
+          <div class="chart-card" style="grid-column: 1 / -1;">
+            <div class="card-header">
+              <div>
+                <div class="card-title">สัดส่วนชั่วโมงนอน (Usage Distribution)</div>
+                <div class="card-subtitle" id="pieChartSubtitle">แบ่งตามช่วงชั่วโมงการใช้งานจริง</div>
+              </div>
+            </div>
+            <div class="pie-card-body">
+              <div style="height:185px; position:relative;">
+                <canvas id="usagePieChart"></canvas>
+              </div>
+              <div class="pie-legend-list" id="usagePieLegend"></div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -2811,6 +2895,7 @@
           <span class="collapse-summary-inline" id="logsCollapseSummary"></span>
         </div>
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;" class="no-print">
+          <button type="button" class="btn btn-sm" id="btnExportCsv" title="ดาวน์โหลดตารางเป็นไฟล์ CSV สำหรับ Excel">📄 Export CSV</button>
           <button type="button" class="btn btn-sm" id="btnCompactTable" title="ย่อคอลัมน์และแสดงรายการแบบกะทัดรัด">☰ มุมมองกะทัดรัด</button>
           <button type="button" class="btn btn-primary btn-sm" id="btnAddLogSecondary">+ เพิ่มบันทึกใหม่</button>
           <button type="button" class="collapse-toggle-btn">
@@ -2826,11 +2911,18 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             <input type="text" id="searchInput" placeholder="ค้นหาวันที่, แหล่งข้อมูล, หมายเหตุ..." />
           </div>
-          <div class="segmented" id="feelingFilter">
-            <button data-feeling="all" class="active">ทุกอาการ</button>
-            <button data-feeling="สดชื่น">สดชื่น</button>
-            <button data-feeling="ปกติ">ปกติ</button>
-            <button data-feeling="ยังง่วงค้าง">ยังง่วงค้าง</button>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <div class="segmented" id="durationFilter">
+              <button data-dur="all" class="active">ทุกชั่วโมง</button>
+              <button data-dur="4plus">≥ 4 ชม.</button>
+              <button data-dur="under4">&lt; 4 ชม.</button>
+            </div>
+            <div class="segmented" id="feelingFilter">
+              <button data-feeling="all" class="active">ทุกอาการ</button>
+              <button data-feeling="สดชื่น">สดชื่น</button>
+              <button data-feeling="ปกติ">ปกติ</button>
+              <button data-feeling="ยังง่วงค้าง">ยังง่วงค้าง</button>
+            </div>
           </div>
         </div>
 
@@ -3267,9 +3359,10 @@
 
   <script>
     // =========================================================================
-    // 1. Pre-loaded Default Data
+    // 1. Pre-loaded Default Data (22-Day SD Card Report: Cpap-Report 1.pdf)
     // =========================================================================
-    const STORAGE_KEY = 'cpap_therapy_tracker_v1';
+    const STORAGE_KEY = 'cpap_therapy_tracker_v2_sd22';
+    const SD22_SHEET_MIGRATED_KEY = 'cpap_sd22_sheet_migrated_v1';
 
     const defaultData = {
       patientProfile: {
@@ -3282,7 +3375,7 @@
         device: {
           brand: "Ventmed",
           model: "DF-20A (DF-20A-M)",
-          serialNumber: "DF1190620253007",
+          serialNumber: "DF1190620202014",
           workMode: "AUTO",
           minPressure: 5.0,
           maxPressure: 15.0,
@@ -3293,233 +3386,42 @@
           maskType: "Nasal Mask",
           maskModel: "NS8 Size L"
         },
+        respiratorySummary: {
+          avgTv: 590.7,
+          avgBpm: 12.1,
+          avgIeRatio: "1 : 1.9",
+          avgMinuteVolumeMl: 7509.8
+        },
         clinicalNotes: [
-          "ค่า AHI ควบคุมได้ดีมาก (< 5 ครั้ง/ชม. ทุกคืน) และหน้ากาก NS8 Size L กระชับดี (Leak ปกติ)",
-          "เมื่อนอนได้ 7.8 - 8.7 ชม. ตื่นมาสดชื่นชัดเจน แต่หากนอน 5.0 ชม. แม้ AHI จะต่ำ (2.0-2.2) ก็ยังรู้สึกง่วงค้างจากการนอนไม่ครบรอบ",
-          "ในรายงาน SD Card ช่วง 10-16 พ.ย. 2026 พบตัวเลขการกรน (Snore) หลงเหลือในบางคืน และแรงดันขึ้นแตะเพดาน 15 cmH2O ใน 2 คืน"
+          "การควบคุมการหยุดหายใจ (AHI) ดีเยี่ยม: เฉลี่ยรวม 1.5 ครั้ง/ชม. (AI 1.5, HI 0.0, CAI 0.4) โดยเฉพาะคืนปกติที่นอน ≥ 4 ชม. ค่า AHI อยู่ที่ 0.00 – 1.91 เท่านั้น",
+          "จุดสังเกต Outlier วันที่ 06/12/2026: AHI พุ่งเป็น 21.84 ครั้ง/ชม. เนื่องจากเปิดใช้เพียง 32 นาที 58 วินาที (0.55 ชม.) ทำให้ตัวหารเวลาน้อยผิดปกติ",
+          "ระยะเวลาใช้งาน (Cpap-Report 1.pdf): บันทึกต่อเนื่องตั้งแต่ 24/11/2026 รวม 22 วัน (97.3 ชม.) โดยวันที่ใช้ ≥ 4 ชม. มี 13 วัน (เฉลี่ย 5.93 ชม./คืน)",
+          "หน้ากาก NS8 Size L กระชับดีทุกคืน (Normal / Low leak เฉลี่ย 16.8 L/min) แต่พบเสียงกรน (Snore) สูงในบางคืน เช่น 11/12/2026 (211 ครั้ง) และ 26/11/2026 (156 ครั้ง) รวมถึงแรงดันแตะเพดาน 15.0 cmH2O ใน 4 คืน"
         ]
       },
       sleepLogs: [
-        {
-          id: "2026-11-10",
-          date: "2026-11-10",
-          source: "SD Card Report",
-          durationHours: 6.81,
-          ahi: 1.77,
-          osa: 10,
-          csa: 2,
-          avgPressure: 9.9,
-          p95Pressure: 14.1,
-          maxPressure: 15.0,
-          avgIpap: null,
-          avgEpap: null,
-          avgLeak: 16.1,
-          snoreCount: 118,
-          avgTv: null,
-          avgBr: null,
-          avgMv: null,
-          totalUsageCumulative: null,
-          morningFeeling: "ปกติ",
-          note: "Low leak, แรงดันขึ้นแตะเพดาน 15.0 cmH2O"
-        },
-        {
-          id: "2026-11-11",
-          date: "2026-11-11",
-          source: "SD Card Report",
-          durationHours: 7.20,
-          ahi: 1.25,
-          osa: 5,
-          csa: 4,
-          avgPressure: 8.6,
-          p95Pressure: 12.0,
-          maxPressure: 14.2,
-          avgIpap: null,
-          avgEpap: null,
-          avgLeak: 16.0,
-          snoreCount: 20,
-          avgTv: null,
-          avgBr: null,
-          avgMv: null,
-          totalUsageCumulative: null,
-          morningFeeling: "สดชื่น",
-          note: "Low leak"
-        },
-        {
-          id: "2026-11-12",
-          date: "2026-11-12",
-          source: "SD Card Report",
-          durationHours: 7.07,
-          ahi: 0.85,
-          osa: 6,
-          csa: 0,
-          avgPressure: 8.1,
-          p95Pressure: 11.2,
-          maxPressure: 13.3,
-          avgIpap: null,
-          avgEpap: null,
-          avgLeak: 15.7,
-          snoreCount: 33,
-          avgTv: null,
-          avgBr: null,
-          avgMv: null,
-          totalUsageCumulative: null,
-          morningFeeling: "สดชื่น",
-          note: "Low leak"
-        },
-        {
-          id: "2026-11-13",
-          date: "2026-11-13",
-          source: "SD Card Report",
-          durationHours: 6.94,
-          ahi: 2.02,
-          osa: 12,
-          csa: 2,
-          avgPressure: 10.5,
-          p95Pressure: 14.3,
-          maxPressure: 15.0,
-          avgIpap: null,
-          avgEpap: null,
-          avgLeak: 18.7,
-          snoreCount: 27,
-          avgTv: null,
-          avgBr: null,
-          avgMv: null,
-          totalUsageCumulative: null,
-          morningFeeling: "ปกติ",
-          note: "Low leak, แรงดันขึ้นแตะเพดาน 15.0 cmH2O"
-        },
-        {
-          id: "2026-11-14",
-          date: "2026-11-14",
-          source: "SD Card Report",
-          durationHours: 8.75,
-          ahi: 1.14,
-          osa: 7,
-          csa: 3,
-          avgPressure: 8.9,
-          p95Pressure: 12.4,
-          maxPressure: 14.4,
-          avgIpap: null,
-          avgEpap: null,
-          avgLeak: 18.0,
-          snoreCount: 151,
-          avgTv: null,
-          avgBr: null,
-          avgMv: null,
-          totalUsageCumulative: null,
-          morningFeeling: "สดชื่น",
-          note: "นอนยาวเต็มอิ่ม, มีตัวเลขกรน 151 ครั้ง"
-        },
-        {
-          id: "2026-11-15",
-          date: "2026-11-15",
-          source: "SD Card Report",
-          durationHours: 4.72,
-          ahi: 0.63,
-          osa: 1,
-          csa: 2,
-          avgPressure: 7.0,
-          p95Pressure: 10.0,
-          maxPressure: 11.8,
-          avgIpap: null,
-          avgEpap: null,
-          avgLeak: 15.7,
-          snoreCount: 15,
-          avgTv: null,
-          avgBr: null,
-          avgMv: null,
-          totalUsageCumulative: null,
-          morningFeeling: "ปกติ",
-          note: "Normal mask fit"
-        },
-        {
-          id: "2026-11-16",
-          date: "2026-11-16",
-          source: "SD Card Report",
-          durationHours: 3.12,
-          ahi: 0.64,
-          osa: 1,
-          csa: 1,
-          avgPressure: 7.1,
-          p95Pressure: 9.9,
-          maxPressure: 11.6,
-          avgIpap: null,
-          avgEpap: null,
-          avgLeak: 20.4,
-          snoreCount: 97,
-          avgTv: null,
-          avgBr: null,
-          avgMv: null,
-          totalUsageCumulative: null,
-          morningFeeling: "ยังง่วงค้าง",
-          note: "ใช้งานสั้นกว่า 4 ชม. (3 ชม. 7 นาที)"
-        },
-        {
-          id: "screen-log-1",
-          date: "2026-12-11",
-          source: "Device Screen (Log 1)",
-          durationHours: 7.2,
-          ahi: 1.5,
-          osa: null,
-          csa: null,
-          avgPressure: null,
-          p95Pressure: null,
-          maxPressure: null,
-          avgIpap: 9.8,
-          avgEpap: 7.0,
-          avgLeak: 20.6,
-          snoreCount: null,
-          avgTv: 531,
-          avgBr: 12.6,
-          avgMv: 6.5,
-          totalUsageCumulative: 25.0,
-          morningFeeling: "สดชื่น",
-          note: "ข้อมูลจากหน้าจอเครื่องชุดที่ 1 (ชั่วโมงสะสม 25.0 ชม.)"
-        },
-        {
-          id: "screen-log-2",
-          date: "2026-12-13",
-          source: "Device Screen (Log 2)",
-          durationHours: 8.7,
-          ahi: 0.9,
-          osa: null,
-          csa: null,
-          avgPressure: null,
-          p95Pressure: null,
-          maxPressure: null,
-          avgIpap: 10.9,
-          avgEpap: 8.0,
-          avgLeak: 20.8,
-          snoreCount: null,
-          avgTv: 591,
-          avgBr: 12.6,
-          avgMv: 7.2,
-          totalUsageCumulative: 73.8,
-          morningFeeling: "สดชื่น",
-          note: "ข้อมูลจากหน้าจอเครื่องชุดล่าสุด (Events/Hr 0.7, Avg AHI 0.9) นอนเต็มอิ่ม ตื่นมาสดชื่นกว่าคืนที่นอนน้อย"
-        },
-        {
-          id: "screen-log-3",
-          date: "2026-12-14",
-          source: "Device Screen (Log 3)",
-          durationHours: 5.0,
-          ahi: 2.2,
-          osa: null,
-          csa: null,
-          avgPressure: null,
-          p95Pressure: null,
-          maxPressure: null,
-          avgIpap: 10.0,
-          avgEpap: 7.6,
-          avgLeak: 19.3,
-          snoreCount: null,
-          avgTv: 536,
-          avgBr: 12.7,
-          avgMv: 6.6,
-          totalUsageCumulative: 78.8,
-          morningFeeling: "ยังง่วงค้าง",
-          note: "ข้อมูลจากหน้าจอเครื่องชุดล่าสุด (Events/Hr 2.0, Avg AHI 2.2) คุมการหายใจได้ดี แต่ตื่นแล้วยังง่วงเพราะชั่วโมงนอนสั้น (5.0 ชม.)"
-        }
+        { id: "2026-11-24", date: "2026-11-24", source: "SD Card Report", durationHours: 0.39, ahi: 0.00, osa: 0, csa: 0, osh: 0, apnea: 0, avgPressure: 4.8, p90Pressure: 5.0, p95Pressure: 5.1, maxPressure: 6.4, avgIpap: null, avgEpap: null, avgLeak: 8.7, snoreCount: 0, avgTv: null, avgBr: null, avgMv: null, totalUsageCumulative: null, maskFit: "Low leak", morningFeeling: "ยังง่วงค้าง", note: "ใช้งาน 0:23:36 · Low leak" },
+        { id: "2026-11-25", date: "2026-11-25", source: "SD Card Report", durationHours: 3.98, ahi: 0.00, osa: 0, csa: 0, osh: 0, apnea: 0, avgPressure: 7.4, p90Pressure: 9.9, p95Pressure: 10.3, maxPressure: 12.3, avgIpap: null, avgEpap: null, avgLeak: 16.5, snoreCount: 16, avgTv: null, avgBr: null, avgMv: null, totalUsageCumulative: null, maskFit: "Normal", morningFeeling: "ยังง่วงค้าง", note: "ใช้งาน 3:58:43 · Normal" },
+        { id: "2026-11-26", date: "2026-11-26", source: "SD Card Report", durationHours: 2.67, ahi: 0.37, osa: 1, csa: 0, osh: 0, apnea: 1, avgPressure: 6.9, p90Pressure: 9.3, p95Pressure: 10.2, maxPressure: 12.1, avgIpap: null, avgEpap: null, avgLeak: 11.9, snoreCount: 156, avgTv: null, avgBr: null, avgMv: null, totalUsageCumulative: null, maskFit: "Low leak", morningFeeling: "ยังง่วงค้าง", note: "ใช้งาน 2:40:25 · Low leak · Snore สูง (156 ครั้ง)" },
+        { id: "2026-11-27", date: "2026-11-27", source: "SD Card Report", durationHours: 7.00, ahi: 0.71, osa: 4, csa: 1, osh: 0, apnea: 5, avgPressure: 8.2, p90Pressure: 11.6, p95Pressure: 12.5, maxPressure: 15.0, avgIpap: null, avgEpap: null, avgLeak: 14.9, snoreCount: 81, avgTv: null, avgBr: null, avgMv: null, totalUsageCumulative: null, maskFit: "Low leak", morningFeeling: "สดชื่น", note: "ใช้งาน 7:00:05 · Low leak · แรงดันแตะเพดาน 15.0" },
+        { id: "2026-11-28", date: "2026-11-28", source: "SD Card Report", durationHours: 0.89, ahi: 0.00, osa: 0, csa: 0, osh: 0, apnea: 0, avgPressure: 5.3, p90Pressure: 5.9, p95Pressure: 6.1, maxPressure: 6.9, avgIpap: null, avgEpap: null, avgLeak: 9.9, snoreCount: 0, avgTv: null, avgBr: null, avgMv: null, totalUsageCumulative: null, maskFit: "Low leak", morningFeeling: "ยังง่วงค้าง", note: "ใช้งาน 0:53:32 · Low leak" },
+        { id: "2026-11-29", date: "2026-11-29", source: "SD Card Report", durationHours: 4.30, ahi: 1.39, osa: 3, csa: 2, osh: 1, apnea: 6, avgPressure: 7.9, p90Pressure: 10.4, p95Pressure: 11.7, maxPressure: 15.0, avgIpap: null, avgEpap: null, avgLeak: 14.0, snoreCount: 112, avgTv: null, avgBr: null, avgMv: null, totalUsageCumulative: null, maskFit: "Low leak", morningFeeling: "ปกติ", note: "ใช้งาน 4:18:08 · Low leak · แรงดันแตะเพดาน 15.0 · Snore 112" },
+        { id: "2026-11-30", date: "2026-11-30", source: "SD Card Report", durationHours: 7.26, ahi: 1.38, osa: 6, csa: 4, osh: 0, apnea: 10, avgPressure: 7.7, p90Pressure: 10.2, p95Pressure: 11.0, maxPressure: 13.5, avgIpap: null, avgEpap: null, avgLeak: 19.9, snoreCount: 42, avgTv: null, avgBr: null, avgMv: null, totalUsageCumulative: null, maskFit: "Normal", morningFeeling: "สดชื่น", note: "ใช้งาน 7:15:30 · Normal" },
+        { id: "2026-12-01", date: "2026-12-01", source: "SD Card Report", durationHours: 1.43, ahi: 0.70, osa: 1, csa: 0, osh: 0, apnea: 1, avgPressure: 6.2, p90Pressure: 8.5, p95Pressure: 9.0, maxPressure: 10.4, avgIpap: null, avgEpap: null, avgLeak: 12.6, snoreCount: 107, avgTv: null, avgBr: null, avgMv: null, totalUsageCumulative: null, maskFit: "Low leak", morningFeeling: "ยังง่วงค้าง", note: "ใช้งาน 1:25:38 · Low leak · Snore 107" },
+        { id: "2026-12-02", date: "2026-12-02", source: "SD Card Report", durationHours: 5.47, ahi: 0.73, osa: 3, csa: 1, osh: 0, apnea: 4, avgPressure: 7.5, p90Pressure: 9.9, p95Pressure: 10.6, maxPressure: 14.4, avgIpap: null, avgEpap: null, avgLeak: 17.3, snoreCount: 93, avgTv: null, avgBr: null, avgMv: null, totalUsageCumulative: null, maskFit: "Normal", morningFeeling: "ปกติ", note: "ใช้งาน 5:27:55 · Normal" },
+        { id: "2026-12-03", date: "2026-12-03", source: "SD Card Report", durationHours: 3.06, ahi: 0.00, osa: 0, csa: 0, osh: 0, apnea: 0, avgPressure: 6.8, p90Pressure: 9.1, p95Pressure: 9.5, maxPressure: 11.3, avgIpap: null, avgEpap: null, avgLeak: 16.2, snoreCount: 10, avgTv: null, avgBr: null, avgMv: null, totalUsageCumulative: null, maskFit: "Normal", morningFeeling: "ยังง่วงค้าง", note: "ใช้งาน 3:03:34 · Normal" },
+        { id: "2026-12-04", date: "2026-12-04", source: "SD Card Report", durationHours: 3.23, ahi: 0.62, osa: 1, csa: 1, osh: 0, apnea: 2, avgPressure: 8.3, p90Pressure: 10.5, p95Pressure: 11.1, maxPressure: 14.8, avgIpap: null, avgEpap: null, avgLeak: 22.0, snoreCount: 96, avgTv: null, avgBr: null, avgMv: null, totalUsageCumulative: null, maskFit: "Normal", morningFeeling: "ยังง่วงค้าง", note: "ใช้งาน 3:13:30 · Normal" },
+        { id: "2026-12-05", date: "2026-12-05", source: "SD Card Report", durationHours: 7.90, ahi: 0.63, osa: 2, csa: 3, osh: 0, apnea: 5, avgPressure: 8.1, p90Pressure: 11.1, p95Pressure: 11.8, maxPressure: 14.1, avgIpap: null, avgEpap: null, avgLeak: 19.7, snoreCount: 57, avgTv: null, avgBr: null, avgMv: null, totalUsageCumulative: null, maskFit: "Normal", morningFeeling: "สดชื่น", note: "ใช้งาน 7:53:57 · นอนเต็มอิ่ม · Normal" },
+        { id: "2026-12-06", date: "2026-12-06", source: "SD Card Report", durationHours: 0.55, ahi: 21.84, osa: 9, csa: 3, osh: 0, apnea: 12, avgPressure: 6.6, p90Pressure: 8.8, p95Pressure: 10.1, maxPressure: 10.9, avgIpap: null, avgEpap: null, avgLeak: 15.0, snoreCount: 8, avgTv: null, avgBr: null, avgMv: null, totalUsageCumulative: null, maskFit: "Normal", morningFeeling: "ยังง่วงค้าง", note: "Outlier: ใช้งานเพียง 0:32:58 ทำให้ตัวหารเวลาน้อยและค่า AHI กระโดดสูง (12 Apneas)" },
+        { id: "2026-12-07", date: "2026-12-07", source: "SD Card Report", durationHours: 6.17, ahi: 0.49, osa: 1, csa: 2, osh: 0, apnea: 3, avgPressure: 8.5, p90Pressure: 11.5, p95Pressure: 12.1, maxPressure: 13.9, avgIpap: null, avgEpap: null, avgLeak: 19.4, snoreCount: 116, avgTv: null, avgBr: null, avgMv: null, totalUsageCumulative: null, maskFit: "Normal", morningFeeling: "ปกติ", note: "ใช้งาน 6:10:28 · Normal · Snore 116" },
+        { id: "2026-12-08", date: "2026-12-08", source: "SD Card Report", durationHours: 4.68, ahi: 0.21, osa: 1, csa: 0, osh: 0, apnea: 1, avgPressure: 7.7, p90Pressure: 10.3, p95Pressure: 10.9, maxPressure: 13.7, avgIpap: null, avgEpap: null, avgLeak: 19.5, snoreCount: 78, avgTv: null, avgBr: null, avgMv: null, totalUsageCumulative: null, maskFit: "Normal", morningFeeling: "ปกติ", note: "ใช้งาน 4:40:59 · Normal" },
+        { id: "2026-12-10", date: "2026-12-10", source: "SD Card Report", durationHours: 4.21, ahi: 0.00, osa: 0, csa: 0, osh: 0, apnea: 0, avgPressure: 7.9, p90Pressure: 10.3, p95Pressure: 11.5, maxPressure: 13.6, avgIpap: null, avgEpap: null, avgLeak: 21.5, snoreCount: 12, avgTv: null, avgBr: null, avgMv: null, totalUsageCumulative: null, maskFit: "Normal", morningFeeling: "ปกติ", note: "ใช้งาน 4:12:26 · AHI 0.00 · Normal" },
+        { id: "2026-12-11", date: "2026-12-11", source: "SD Card Report", durationHours: 5.02, ahi: 0.20, osa: 0, csa: 1, osh: 0, apnea: 1, avgPressure: 6.9, p90Pressure: 9.2, p95Pressure: 9.7, maxPressure: 15.0, avgIpap: null, avgEpap: null, avgLeak: 16.5, snoreCount: 211, avgTv: null, avgBr: null, avgMv: null, totalUsageCumulative: null, maskFit: "Normal", morningFeeling: "ปกติ", note: "ใช้งาน 5:01:26 · แรงดันแตะเพดาน 15.0 · Snore สูงสุด (211 ครั้ง)" },
+        { id: "2026-12-12", date: "2026-12-12", source: "SD Card Report", durationHours: 8.73, ahi: 0.57, osa: 4, csa: 1, osh: 0, apnea: 5, avgPressure: 8.7, p90Pressure: 11.4, p95Pressure: 12.3, maxPressure: 15.0, avgIpap: null, avgEpap: null, avgLeak: 19.1, snoreCount: 34, avgTv: null, avgBr: null, avgMv: null, totalUsageCumulative: null, maskFit: "Normal", morningFeeling: "สดชื่น", note: "ใช้งาน 8:43:54 · นอนยาวเต็มอิ่ม · แรงดันแตะเพดาน 15.0" },
+        { id: "2026-12-13", date: "2026-12-13", source: "SD Card Report", durationHours: 5.23, ahi: 1.91, osa: 9, csa: 1, osh: 0, apnea: 10, avgPressure: 8.2, p90Pressure: 11.2, p95Pressure: 12.6, maxPressure: 14.9, avgIpap: null, avgEpap: null, avgLeak: 16.7, snoreCount: 8, avgTv: null, avgBr: null, avgMv: null, totalUsageCumulative: null, maskFit: "Low leak", morningFeeling: "ปกติ", note: "ใช้งาน 5:13:30 · Low leak" },
+        { id: "2026-12-14", date: "2026-12-14", source: "SD Card Report", durationHours: 4.69, ahi: 0.85, osa: 2, csa: 2, osh: 0, apnea: 4, avgPressure: 6.8, p90Pressure: 9.2, p95Pressure: 10.1, maxPressure: 12.5, avgIpap: null, avgEpap: null, avgLeak: 17.4, snoreCount: 19, avgTv: null, avgBr: null, avgMv: null, totalUsageCumulative: null, maskFit: "Normal", morningFeeling: "ปกติ", note: "ใช้งาน 4:41:19 · Normal" },
+        { id: "2026-12-15", date: "2026-12-15", source: "SD Card Report", durationHours: 3.99, ahi: 0.75, osa: 2, csa: 0, osh: 1, apnea: 3, avgPressure: 9.4, p90Pressure: 11.8, p95Pressure: 12.6, maxPressure: 14.8, avgIpap: null, avgEpap: null, avgLeak: 21.6, snoreCount: 69, avgTv: null, avgBr: null, avgMv: null, totalUsageCumulative: null, maskFit: "Normal", morningFeeling: "ยังง่วงค้าง", note: "ใช้งาน 3:59:11 · ใกล้เกณฑ์ 4 ชม. · Normal" },
+        { id: "2026-12-16", date: "2026-12-16", source: "SD Card Report", durationHours: 6.47, ahi: 0.62, osa: 2, csa: 2, osh: 0, apnea: 4, avgPressure: 8.4, p90Pressure: 11.3, p95Pressure: 12.3, maxPressure: 14.3, avgIpap: null, avgEpap: null, avgLeak: 20.2, snoreCount: 25, avgTv: null, avgBr: null, avgMv: null, totalUsageCumulative: null, maskFit: "Normal", morningFeeling: "ปกติ", note: "ใช้งาน 6:28:26 · Normal" }
       ]
     };
 
@@ -3529,6 +3431,7 @@
     let appData = loadData();
     let activeRange = 'all';
     let activeFeeling = 'all';
+    let activeDurationFilter = 'all';
     let searchQuery = '';
     const charts = {};
 
@@ -3744,10 +3647,38 @@
       renderPeriodSummary(rangeLogs);
       renderKPIs(rangeLogs);
       renderSmartInsights(rangeLogs);
+      renderRespiratorySummary(rangeLogs);
       renderClinicalNotes();
       renderCharts(rangeLogs);
       renderLogsTable(rangeLogs);
       updatePrintHeader(rangeLogs);
+    }
+
+    function renderRespiratorySummary(logs) {
+      const box = document.getElementById('respiratorySummaryBox');
+      if (!box) return;
+      const rs = appData.patientProfile.respiratorySummary || { avgTv: 590.7, avgBpm: 12.1, avgIeRatio: '1 : 1.9', avgMinuteVolumeMl: 7509.8 };
+      const totalHrs = logs.reduce((s, l) => s + (l.durationHours || 0), 0);
+      box.innerHTML = `
+        <div class="resp-mini-grid">
+          <div class="resp-mini-tile">
+            <div class="resp-mini-label">Avg TV (ปริมาตร/ครั้ง)</div>
+            <div class="resp-mini-val">${rs.avgTv} <span style="font-size:0.74rem; font-weight:500; color:var(--text-muted);">mL</span></div>
+          </div>
+          <div class="resp-mini-tile">
+            <div class="resp-mini-label">Avg BPM (ครั้ง/นาที)</div>
+            <div class="resp-mini-val">${rs.avgBpm} <span style="font-size:0.74rem; font-weight:500; color:var(--text-muted);">bpm</span></div>
+          </div>
+          <div class="resp-mini-tile">
+            <div class="resp-mini-label">Avg I/E Ratio</div>
+            <div class="resp-mini-val">${escapeHtml(rs.avgIeRatio)}</div>
+          </div>
+          <div class="resp-mini-tile">
+            <div class="resp-mini-label">Minute Volume · รวมชั่วโมง</div>
+            <div class="resp-mini-val">${Number(rs.avgMinuteVolumeMl).toLocaleString()} <span style="font-size:0.72rem; font-weight:500; color:var(--text-muted);">mL · ${totalHrs.toFixed(1)} ชม.</span></div>
+          </div>
+        </div>
+      `;
     }
 
     function renderProfile() {
@@ -4093,8 +4024,11 @@
         }
       });
 
-      // 2. AHI Chart
-      const ahiPointColors = logs.map(l => {
+      // 2. AHI Chart (supports hiding Outlier > 15)
+      const hideOutlier = Boolean(document.getElementById('hideAhiOutlier')?.checked);
+      const ahiLogs = hideOutlier ? logs.filter(l => (l.ahi ?? 0) <= 15.0) : logs;
+      const ahiLabels = ahiLogs.map(l => formatThaiDate(l.date, true));
+      const ahiPointColors = ahiLogs.map(l => {
         const v = l.ahi ?? 0;
         if (v < 5.0) return '#34d399';
         if (v <= 15.0) return '#fbbf24';
@@ -4104,10 +4038,10 @@
       charts.ahi = new Chart(document.getElementById('ahiChart'), {
         type: 'line',
         data: {
-          labels,
+          labels: ahiLabels,
           datasets: [{
             label: 'AHI (ครั้ง/ชม.)',
-            data: logs.map(l => l.ahi),
+            data: ahiLogs.map(l => l.ahi),
             borderColor: '#38bdf8',
             backgroundColor: 'rgba(56, 189, 248, 0.14)',
             fill: true,
@@ -4128,7 +4062,7 @@
               ...commonTooltip,
               callbacks: {
                 label: ctx => {
-                  const log = logs[ctx.dataIndex];
+                  const log = ahiLogs[ctx.dataIndex];
                   const lines = [`AHI: ${log.ahi} ครั้ง/ชม.`];
                   if (log.osa !== null || log.csa !== null) {
                     lines.push(`OSA: ${log.osa ?? '-'} · CSA: ${log.csa ?? '-'}`);
@@ -4147,7 +4081,7 @@
             x: { grid: { display: false } },
             y: {
               beginAtZero: true,
-              suggestedMax: 6,
+              suggestedMax: hideOutlier ? 5.5 : 6,
               grid: commonGrid,
               title: { display: true, text: 'ครั้ง/ชม.', color: '#64748b', font: { size: 11 } }
             }
@@ -4276,11 +4210,69 @@
           }
         }
       });
+
+      // 5. Usage Distribution Doughnut Chart
+      const pieCanvas = document.getElementById('usagePieChart');
+      if (pieCanvas) {
+        const total = logs.length || 1;
+        const cGe5 = logs.filter(l => (l.durationHours || 0) >= 5.0).length;
+        const c4to5 = logs.filter(l => (l.durationHours || 0) >= 4.0 && (l.durationHours || 0) < 5.0).length;
+        const c3to4 = logs.filter(l => (l.durationHours || 0) >= 3.0 && (l.durationHours || 0) < 4.0).length;
+        const cLt3 = logs.filter(l => (l.durationHours || 0) < 3.0).length;
+        const buckets = [
+          { label: '(A) ≥ 5 ชม.', count: cGe5, pct: (cGe5 / total) * 100, color: '#2c8a66' },
+          { label: '(B) 4 – 4.9 ชม.', count: c4to5, pct: (c4to5 / total) * 100, color: '#64b4b9' },
+          { label: '(C) 3 – 3.9 ชม.', count: c3to4, pct: (c3to4 / total) * 100, color: '#f7c47c' },
+          { label: '(D) < 3 ชม.', count: cLt3, pct: (cLt3 / total) * 100, color: '#ec8e72' }
+        ];
+        document.getElementById('pieChartSubtitle').textContent = `สัดส่วนจากทั้งหมด ${logs.length} คืนในช่วงที่เลือก`;
+        document.getElementById('usagePieLegend').innerHTML = buckets.map(b => `
+          <div class="pie-legend-row">
+            <span style="display:inline-flex; align-items:center; gap:8px;">
+              <span style="width:11px; height:11px; border-radius:3px; background:${b.color}; display:inline-block;"></span>
+              <span>${b.label}</span>
+            </span>
+            <strong>${b.count} คืน (${b.pct.toFixed(1)}%)</strong>
+          </div>
+        `).join('');
+
+        charts.pie = new Chart(pieCanvas, {
+          type: 'doughnut',
+          data: {
+            labels: buckets.map(b => b.label),
+            datasets: [{
+              data: buckets.map(b => b.count),
+              backgroundColor: buckets.map(b => b.color),
+              borderColor: isDark ? '#242d36' : '#f6f2e6',
+              borderWidth: 3
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '58%',
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                ...commonTooltip,
+                callbacks: {
+                  label: ctx => `${ctx.label}: ${ctx.raw} คืน (${((ctx.raw / total) * 100).toFixed(1)}%)`
+                }
+              }
+            }
+          }
+        });
+      }
     }
 
     function renderLogsTable(rangeLogs) {
       let filtered = [...rangeLogs].reverse(); // newest first
 
+      if (activeDurationFilter === '4plus') {
+        filtered = filtered.filter(l => (l.durationHours || 0) >= 4.0);
+      } else if (activeDurationFilter === 'under4') {
+        filtered = filtered.filter(l => (l.durationHours || 0) < 4.0);
+      }
       if (activeFeeling !== 'all') {
         filtered = filtered.filter(l => l.morningFeeling === activeFeeling);
       }
@@ -4647,6 +4639,39 @@
         activeRange = btn.dataset.range;
         renderAll();
       });
+    });
+
+    // Duration filter & AHI outlier toggle & CSV export
+    document.querySelectorAll('#durationFilter button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#durationFilter button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeDurationFilter = btn.dataset.dur;
+        renderLogsTable(getFilteredLogsByRange());
+      });
+    });
+
+    document.getElementById('hideAhiOutlier')?.addEventListener('change', () => {
+      renderCharts(getFilteredLogsByRange());
+    });
+
+    document.getElementById('btnExportCsv')?.addEventListener('click', () => {
+      const headers = ['Date', 'Source', 'Duration_Hours', 'AHI', 'OSA', 'CSA', 'Avg_Pressure', 'P90', 'P95', 'Max_Pressure', 'Avg_IPAP', 'Avg_EPAP', 'Avg_Leak', 'Snore', 'Mask_Fit', 'Morning_Feeling', 'Note'];
+      const rows = getSortedLogsAsc(appData.sleepLogs).reverse().map(l => [
+        l.date ?? '', l.source ?? '', l.durationHours ?? '', l.ahi ?? '', l.osa ?? '', l.csa ?? '',
+        l.avgPressure ?? '', l.p90Pressure ?? '', l.p95Pressure ?? '', l.maxPressure ?? '',
+        l.avgIpap ?? '', l.avgEpap ?? '', l.avgLeak ?? '', l.snoreCount ?? '', l.maskFit ?? '',
+        l.morningFeeling ?? '', `"${String(l.note || '').replace(/"/g, '""')}"`
+      ].join(','));
+      const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `cpap-sd-report-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('ส่งออกไฟล์ CSV สำเร็จ');
     });
 
     // Feeling filter
@@ -5993,7 +6018,13 @@
 
       const cfg = getSheetConfig();
       if (cfg.url && cfg.autoSync) {
-        pullFromGoogleSheet(true);
+        if (!localStorage.getItem(SD22_SHEET_MIGRATED_KEY)) {
+          // One-time push of the new 22-day SD Card dataset to replace old 10-night data on Google Sheet
+          await pushToGoogleSheet(true);
+          localStorage.setItem(SD22_SHEET_MIGRATED_KEY, '1');
+        } else {
+          pullFromGoogleSheet(true);
+        }
       } else if (cfg.url) {
         setSyncStatus('sky', 'ตั้งค่า URL แล้ว (ปิด Auto-Sync)', '☁️ Sheet');
       }

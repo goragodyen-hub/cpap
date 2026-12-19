@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cpap-tracker-v6';
+const CACHE_NAME = 'cpap-tracker-v7';
 const ASSETS = [
   './',
   './index.html',
